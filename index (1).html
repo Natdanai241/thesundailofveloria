@@ -1,0 +1,4445 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>นาฬิกาสุริยันแห่งเวโลเรีย: ตลาดมืดกระซิบลวง | The Sundial of Veloria</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <style>
+    :root {
+      --bg-0: #0c091d;
+      --bg-1: #181236;
+      --bg-2: #241b4d;
+      --glass: rgba(27, 20, 56, 0.82);
+      --glass-strong: rgba(21, 15, 44, 0.94);
+      --border-soft: rgba(255, 224, 150, 0.22);
+      --border-gold: #ffcf67;
+      --ink: #fcf9f2;
+      --ink-sub: #c9c1e6;
+      --gold: #ffca57;
+      --gold-hi: #fff0a8;
+      --crimson: #ff4f6d;
+      --violet: #a97aff;
+      --teal: #33e2c4;
+      --amber: #ff9a48;
+      --sky: #56bdfc;
+      --shadow-card: 0 10px 28px rgba(4, 2, 14, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      --shadow-glow-gold: 0 0 22px rgba(255, 202, 87, 0.42);
+      --font-thai: "Kanit", "Prompt", "Sarabun", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: var(--font-thai);
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 18% 15%, rgba(153, 92, 255, 0.26) 0%, transparent 42%),
+        radial-gradient(circle at 82% 18%, rgba(51, 226, 196, 0.2) 0%, transparent 40%),
+        radial-gradient(circle at 50% 62%, rgba(255, 180, 72, 0.14) 0%, transparent 52%),
+        linear-gradient(180deg, #1b133a 0%, #0f0a24 58%, #090617 100%);
+      font-size: 14px;
+      line-height: 1.36;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* Ambient floating sparkles */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(2px 2px at 15% 25%, rgba(255,240,168,0.55), transparent),
+        radial-gradient(2px 2px at 72% 18%, rgba(103,232,249,0.5), transparent),
+        radial-gradient(2.5px 2.5px at 42% 74%, rgba(255,202,87,0.45), transparent),
+        radial-gradient(2px 2px at 86% 68%, rgba(192,132,252,0.5), transparent);
+    }
+
+    /* Flying FX layer */
+    #fx-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 95;
+      overflow: hidden;
+    }
+
+    .flying-chip-fx {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      margin-left: -20px;
+      margin-top: -20px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff4b8, #f4b43a 65%, #7c4b0b);
+      border: 2px solid #fff;
+      box-shadow: 0 0 18px rgba(255, 214, 102, 0.85);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.52s ease;
+    }
+
+    /* Critical Thai Error Panel */
+    #thai-error-panel {
+      display: none;
+      position: fixed;
+      inset: 14px;
+      z-index: 9999;
+      background: rgba(30, 10, 20, 0.97);
+      border: 2px solid var(--crimson);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      overflow-y: auto;
+    }
+    #thai-error-panel h2 { margin: 0 0 8px; color: #ff8fa3; font-size: 19px; }
+    #thai-error-panel pre {
+      background: rgba(0, 0, 0, 0.45);
+      padding: 12px;
+      border-radius: 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 12px;
+      color: #ffd9e0;
+      user-select: text;
+    }
+
+    #app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top HUD Bar */
+    .top-bar {
+      height: 50px;
+      min-height: 50px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: linear-gradient(180deg, rgba(20, 14, 42, 0.95), rgba(14, 10, 30, 0.86));
+      border-bottom: 1px solid var(--border-soft);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+      z-index: 30;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-emblem {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff6be 0%, #f5b83d 62%, #874f08 100%);
+      border: 1.5px solid #fff2b2;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 14px rgba(255, 202, 87, 0.65);
+      flex-shrink: 0;
+    }
+
+    .brand-title-th {
+      font-weight: 800;
+      font-size: 14.5px;
+      color: var(--gold-hi);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    }
+
+    .brand-sub {
+      font-size: 10.5px;
+      color: var(--ink-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pill-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: linear-gradient(180deg, rgba(255, 208, 97, 0.22), rgba(255, 174, 52, 0.1));
+      border: 1px solid rgba(255, 212, 114, 0.5);
+      color: var(--gold-hi);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .pill-badge.danger {
+      background: linear-gradient(180deg, rgba(255, 79, 109, 0.34), rgba(168, 24, 56, 0.25));
+      border-color: #ff758f;
+      color: #ffd0d9;
+      animation: pulseGlow 1.3s infinite;
+    }
+
+    .icon-btn {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: linear-gradient(180deg, #2d225c 0%, #1d153e 100%);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.12);
+      transition: transform 0.14s ease, border-color 0.14s ease, filter 0.14s ease;
+    }
+
+    .icon-btn:hover {
+      filter: brightness(1.12);
+      border-color: var(--gold);
+    }
+    .icon-btn:active { transform: scale(0.95); }
+    .icon-btn.active-toggle {
+      border-color: var(--teal);
+      color: #a6fff0;
+      box-shadow: 0 0 10px rgba(51, 226, 196, 0.25);
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+    .screen.active { display: flex; }
+
+    .menu-scroll-box {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* Hero Menu Card */
+    .hero-card {
+      width: 100%;
+      max-width: 960px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 206, 94, 0.18), transparent 58%),
+        linear-gradient(160deg, rgba(44, 31, 88, 0.94), rgba(19, 13, 42, 0.97));
+      border: 1.5px solid rgba(255, 207, 103, 0.65);
+      border-radius: 22px;
+      padding: 22px 20px;
+      box-shadow: var(--shadow-card), 0 0 40px rgba(123, 77, 255, 0.22);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mascot-parade {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .mascot-hero-Orb {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      background: radial-gradient(circle at 50% 35%, #3a2a75, #181134);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45), 0 0 18px rgba(255, 202, 87, 0.35);
+      overflow: hidden;
+      animation: floatBob 3.2s ease-in-out infinite;
+    }
+    .mascot-hero-Orb:nth-child(2) {
+      width: 82px;
+      height: 82px;
+      border-width: 2.5px;
+      border-color: #fff0a8;
+      animation-delay: -1.1s;
+    }
+    .mascot-hero-Orb:nth-child(3) { animation-delay: -2.2s; }
+
+    .hero-title-th {
+      margin: 0;
+      font-size: clamp(21px, 3.8vw, 32px);
+      font-weight: 800;
+      color: var(--gold-hi);
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+    }
+
+    .hero-title-en {
+      margin: 3px 0 10px;
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--teal);
+      font-weight: 700;
+    }
+
+    .hero-lore {
+      max-width: 700px;
+      margin: 0 auto 18px;
+      color: var(--ink-sub);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+      gap: 14px;
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .mode-card {
+      background: linear-gradient(155deg, rgba(49, 36, 98, 0.9), rgba(24, 17, 52, 0.95));
+      border: 1.5px solid rgba(255, 214, 120, 0.35);
+      border-radius: 18px;
+      padding: 18px;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .mode-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--gold-hi);
+      box-shadow: var(--shadow-card), var(--shadow-glow-gold);
+    }
+
+    .mode-mascot-badge {
+      width: 62px;
+      height: 62px;
+      border-radius: 16px;
+      flex-shrink: 0;
+      background: radial-gradient(circle at 50% 30%, rgba(255,255,255,0.18), rgba(0,0,0,0.3));
+      border: 1.5px solid rgba(255, 215, 118, 0.5);
+      overflow: hidden;
+    }
+
+    .mode-card h3 {
+      margin: 0 0 4px;
+      font-size: 16.5px;
+      color: var(--gold-hi);
+    }
+
+    .mode-card p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--ink-sub);
+      line-height: 1.4;
+    }
+
+    /* Setup & Lobby Panels */
+    .setup-panel {
+      width: 100%;
+      max-width: 980px;
+      background: linear-gradient(165deg, rgba(35, 26, 72, 0.95), rgba(18, 13, 38, 0.98));
+      border: 1.5px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .setup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border-soft);
+      padding-bottom: 10px;
+    }
+    .setup-header h2 { margin: 0; font-size: 18.5px; color: var(--gold-hi); }
+
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+      min-width: 160px;
+    }
+    .field-group label { font-size: 12px; color: var(--ink-sub); font-weight: 700; }
+
+    .input-box, .select-box {
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-soft);
+      background: rgba(11, 8, 26, 0.85);
+      color: var(--ink);
+      font-size: 13.5px;
+      outline: none;
+    }
+    .input-box:focus, .select-box:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(255, 202, 87, 0.2);
+    }
+
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 10px;
+    }
+
+    .char-pick-card {
+      background: linear-gradient(155deg, rgba(28, 20, 58, 0.92), rgba(16, 11, 34, 0.95));
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 10px;
+      cursor: pointer;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .char-pick-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 208, 102, 0.65);
+    }
+    .char-pick-card.selected {
+      border-color: var(--gold-hi);
+      background: linear-gradient(155deg, rgba(74, 52, 130, 0.7), rgba(32, 22, 66, 0.95));
+      box-shadow: 0 0 18px rgba(255, 202, 87, 0.35);
+    }
+
+    .char-avatar-sm {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      flex-shrink: 0;
+      background: radial-gradient(circle at 50% 35%, #382870, #160f30);
+      border: 1.5px solid var(--border-gold);
+      overflow: hidden;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    }
+
+    .char-info-sm { min-width: 0; flex: 1; }
+    .char-name-sm { font-weight: 800; font-size: 13px; color: var(--gold-hi); }
+    .char-role-sm { font-size: 11px; color: var(--teal); font-weight: 700; margin-bottom: 2px; }
+    .char-desc-sm { font-size: 11px; color: var(--ink-sub); line-height: 1.28; }
+
+    .btn-primary {
+      height: 42px;
+      padding: 0 22px;
+      border-radius: 12px;
+      border: 1px solid #fff2b2;
+      background: linear-gradient(180deg, #ffe07d 0%, #f5a623 100%);
+      color: #231402;
+      font-weight: 800;
+      font-size: 14.5px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(245, 166, 35, 0.45), inset 0 1px 0 rgba(255,255,255,0.65);
+      transition: transform 0.14s ease, filter 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+    .btn-primary:active:not(:disabled) { transform: scale(0.97); }
+    .btn-primary:disabled { opacity: 0.42; cursor: not-allowed; box-shadow: none; }
+
+    .btn-secondary {
+      height: 38px;
+      padding: 0 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: linear-gradient(180deg, #302463 0%, #1e1642 100%);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-secondary:hover:not(:disabled) { border-color: var(--gold); filter: brightness(1.1); }
+    .btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .lobby-code-banner {
+      background: linear-gradient(90deg, rgba(51, 226, 196, 0.14), rgba(169, 122, 255, 0.14));
+      border: 1.5px dashed var(--teal);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .room-code-big {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 5px;
+      color: var(--gold-hi);
+      user-select: text;
+    }
+
+    .seat-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 8px;
+    }
+    .seat-item {
+      background: rgba(14, 10, 32, 0.85);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--teal); display: inline-block; box-shadow: 0 0 8px var(--teal); }
+    .status-dot.offline { background: var(--crimson); box-shadow: 0 0 8px var(--crimson); }
+
+    /* =========================================================================
+       ONE-VIEWPORT GAMEPLAY BOARD (#screen-game) — MODERN TABLETOP LAYOUT
+       ========================================================================= */
+    #screen-game {
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px 10px 8px;
+      gap: 6px;
+      height: calc(100dvh - 50px);
+      overflow: hidden;
+    }
+
+    /* 1. Opponents Row with Cartoon Mascot Portraits */
+    .opponents-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .opp-card {
+      background: linear-gradient(165deg, rgba(40, 29, 80, 0.92), rgba(20, 14, 43, 0.95));
+      border: 1.5px solid rgba(255, 224, 150, 0.22);
+      border-radius: 14px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+      min-width: 0;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255,255,255,0.1);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .opp-card.active-actor {
+      border-color: var(--gold-hi);
+      box-shadow: 0 0 20px rgba(255, 208, 97, 0.55);
+      transform: translateY(2px);
+    }
+
+    .opp-card.shielded {
+      border-color: var(--teal);
+      box-shadow: 0 0 16px rgba(51, 226, 196, 0.42);
+    }
+
+    .opp-top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .opp-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border-gold);
+      flex-shrink: 0;
+      background: radial-gradient(circle at 50% 30%, #412e82, #171033);
+      overflow: hidden;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.45);
+    }
+
+    .opp-meta { min-width: 0; flex: 1; }
+    .opp-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .opp-char {
+      font-size: 10px;
+      color: var(--ink-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .opp-chips-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      min-height: 22px;
+    }
+
+    .mini-hand-pips {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      overflow: hidden;
+    }
+
+    .mini-pip {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #a58aff 0%, #4b338c 70%, #24164a 100%);
+      border: 1px solid #e2d6ff;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+      flex-shrink: 0;
+    }
+
+    .played-slot-badge {
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--ink-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 125px;
+    }
+    .played-slot-badge.ready-hidden {
+      background: rgba(51, 226, 196, 0.18);
+      border-color: var(--teal);
+      color: #adfff0;
+      font-weight: 700;
+    }
+    .played-slot-badge.revealed {
+      background: linear-gradient(90deg, rgba(255, 202, 87, 0.3), rgba(255, 148, 71, 0.25));
+      border-color: var(--gold-hi);
+      color: var(--gold-hi);
+      font-weight: 800;
+    }
+
+    .reaction-bubble {
+      position: absolute;
+      top: -9px;
+      right: 6px;
+      background: linear-gradient(180deg, #fff3a6, #ffc947);
+      color: #211302;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+      pointer-events: none;
+      animation: popBounce 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 8;
+    }
+
+    /* 2. Center Tabletop Area */
+    .board-center {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Clear 5-Step Phase Stepper + Action Guide */
+    .phase-guide-bar {
+      background: linear-gradient(90deg, rgba(31, 22, 66, 0.94), rgba(52, 36, 102, 0.96), rgba(31, 22, 66, 0.94));
+      border: 1.5px solid rgba(255, 207, 103, 0.55);
+      border-radius: 13px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+      flex-shrink: 0;
+    }
+
+    .phase-steps-pills {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .step-chip {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.48);
+      background: rgba(0,0,0,0.28);
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .step-chip.current {
+      color: #1f1202;
+      background: linear-gradient(180deg, #ffe694, #ffbe42);
+      border-color: #fff;
+      box-shadow: 0 0 12px rgba(255, 202, 87, 0.55);
+    }
+
+    .phase-instruction {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #fff8e6;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      text-align: right;
+    }
+
+    /* Three Regions Cards with Mascot Guardians & Rich Lighting */
+    .regions-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      position: relative;
+    }
+
+    .region-card {
+      position: relative;
+      border-radius: 18px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .region-card.r-0 {
+      border: 1.5px solid rgba(183, 138, 255, 0.6);
+      background:
+        radial-gradient(circle at 50% 28%, rgba(169, 122, 255, 0.38), transparent 65%),
+        linear-gradient(175deg, #2d1d5c 0%, #160f33 100%);
+    }
+    .region-card.r-1 {
+      border: 1.5px solid rgba(72, 236, 206, 0.6);
+      background:
+        radial-gradient(circle at 50% 28%, rgba(51, 226, 196, 0.34), transparent 65%),
+        linear-gradient(175deg, #163b4a 0%, #0e1d2b 100%);
+    }
+    .region-card.r-2 {
+      border: 1.5px solid rgba(255, 168, 92, 0.65);
+      background:
+        radial-gradient(circle at 50% 28%, rgba(255, 154, 72, 0.36), transparent 65%),
+        linear-gradient(175deg, #4a2334 0%, #21101f 100%);
+    }
+
+    .region-card.selectable {
+      cursor: pointer;
+      animation: gentleInvite 2.2s ease-in-out infinite;
+    }
+    .region-card.selectable:hover {
+      transform: translateY(-4px) scale(1.01);
+      border-color: #fff2a6;
+      box-shadow: var(--shadow-card), 0 0 26px rgba(255, 212, 102, 0.48);
+    }
+    .region-card.selectable:active {
+      transform: scale(0.98);
+    }
+
+    .region-card.depleted {
+      border-color: rgba(255, 79, 109, 0.7);
+      filter: saturate(0.65);
+    }
+
+    .region-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+      z-index: 2;
+    }
+
+    .region-title {
+      font-weight: 800;
+      font-size: clamp(12.5px, 1.9vw, 16px);
+      color: #fff;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.65);
+    }
+
+    .region-flavor {
+      font-size: 10.5px;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .region-count-orb {
+      min-width: 40px;
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: rgba(9, 6, 22, 0.72);
+      border: 1.5px solid var(--gold);
+      color: var(--gold-hi);
+      font-weight: 800;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+      flex-shrink: 0;
+    }
+
+    .region-visual-pile {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      margin: 2px 0;
+    }
+
+    .region-mascot-svg {
+      width: clamp(54px, 9.5vh, 88px);
+      height: clamp(54px, 9.5vh, 88px);
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+      transition: transform 0.2s ease;
+    }
+    .region-card.selectable:hover .region-mascot-svg {
+      transform: scale(1.08) rotate(-2deg);
+    }
+
+    .region-foot { z-index: 2; }
+
+    .region-pick-btn {
+      width: 100%;
+      height: 32px;
+      border-radius: 10px;
+      border: 1.5px solid #ffe48f;
+      background: linear-gradient(180deg, rgba(255, 218, 106, 0.34), rgba(230, 150, 32, 0.26));
+      color: #fff5c0;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .region-pick-btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, #ffe285, #f2a528);
+      color: #241402;
+    }
+    .region-pick-btn:disabled {
+      opacity: 0.48;
+      border-color: rgba(255,255,255,0.2);
+      color: var(--ink-sub);
+      background: rgba(0,0,0,0.25);
+      box-shadow: none;
+      cursor: default;
+    }
+
+    /* Live Resolution Spotlight Strip */
+    .resolution-bar {
+      height: 38px;
+      min-height: 38px;
+      background: linear-gradient(90deg, rgba(18, 13, 38, 0.94), rgba(34, 24, 68, 0.92));
+      border: 1px solid var(--border-soft);
+      border-radius: 11px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    }
+
+    .feed-latest {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #f4eeff;
+      font-weight: 600;
+      flex: 1;
+    }
+
+    /* 3. Bottom Human Player Secret Dock */
+    .player-dock {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 206, 94, 0.14), transparent 70%),
+        linear-gradient(180deg, rgba(36, 26, 74, 0.97) 0%, rgba(18, 12, 38, 0.99) 100%);
+      border: 1.5px solid rgba(255, 208, 102, 0.65);
+      border-radius: 18px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.18);
+    }
+
+    .dock-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .my-hero-summary {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .my-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 2px solid var(--gold-hi);
+      background: radial-gradient(circle at 50% 35%, #443089, #181036);
+      flex-shrink: 0;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+
+    .my-hero-text { min-width: 0; }
+    .my-name-line {
+      font-weight: 800;
+      font-size: 13.5px;
+      color: var(--gold-hi);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .my-ability-desc {
+      font-size: 11px;
+      color: var(--ink-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 48vw;
+    }
+
+    .dock-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .ability-btn {
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 10px;
+      border: 1.5px solid #c59bff;
+      background: linear-gradient(180deg, rgba(169, 122, 255, 0.36), rgba(109, 62, 204, 0.34));
+      color: #f3e8ff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(123, 77, 255, 0.3);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .ability-btn:hover:not(:disabled) { filter: brightness(1.15); transform: translateY(-1px); }
+    .ability-btn:disabled { opacity: 0.38; cursor: not-allowed; box-shadow: none; }
+
+    /* Dimensional Hand Chips */
+    .hand-scroll {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 2px 3px;
+      min-height: 84px;
+      scrollbar-width: thin;
+    }
+
+    .chip-token {
+      min-width: 132px;
+      max-width: 168px;
+      flex: 1 0 132px;
+      background: linear-gradient(165deg, #37296b 0%, #1d143d 100%);
+      border: 1.5px solid rgba(255, 214, 128, 0.42);
+      border-radius: 14px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      cursor: pointer;
+      position: relative;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,255,255,0.15);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .chip-token:hover {
+      transform: translateY(-3px);
+      border-color: var(--gold-hi);
+    }
+
+    .chip-token.selected-chip {
+      border: 2px solid #fff3a8;
+      background: linear-gradient(165deg, #563e9e 0%, #2a1c57 100%);
+      box-shadow: 0 8px 20px rgba(255, 202, 87, 0.45), 0 0 0 2px rgba(255, 224, 130, 0.45);
+      transform: translateY(-4px);
+    }
+
+    .chip-token.relic-sundial {
+      border: 2px solid #ffdf6e;
+      background: radial-gradient(circle at 50% 15%, #755310 0%, #2d1e05 100%);
+      box-shadow: 0 0 18px rgba(255, 213, 94, 0.5);
+    }
+
+    .chip-token.relic-cursed {
+      border: 2px solid #ff5c77;
+      background: radial-gradient(circle at 50% 15%, #63152c 0%, #240711 100%);
+      box-shadow: 0 0 16px rgba(255, 79, 109, 0.45);
+    }
+
+    .chip-top-line {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .chip-icon-wrap {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.16), rgba(0,0,0,0.5));
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+
+    .chip-title {
+      font-weight: 800;
+      font-size: 12px;
+      color: #fff6d1;
+      line-height: 1.15;
+    }
+
+    .chip-tag-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .chip-tag {
+      font-size: 9.8px;
+      color: var(--teal);
+      font-weight: 700;
+    }
+
+    .chip-desc {
+      font-size: 10.5px;
+      color: #e6e0fa;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 85;
+      background: rgba(8, 5, 20, 0.78);
+      backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 680px;
+      max-height: 88dvh;
+      background: linear-gradient(165deg, #271c52 0%, #150f2e 100%);
+      border: 2px solid var(--border-gold);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: var(--shadow-card), 0 0 36px rgba(0,0,0,0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-soft);
+      padding-bottom: 9px;
+    }
+    .modal-header h3 { margin: 0; font-size: 17px; color: var(--gold-hi); }
+
+    .modal-body {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 9px;
+    }
+
+    .choice-btn {
+      padding: 11px 13px;
+      border-radius: 13px;
+      border: 1.5px solid var(--border-soft);
+      background: linear-gradient(160deg, #322466, #1e1540);
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .choice-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--gold-hi);
+      box-shadow: 0 6px 14px rgba(0,0,0,0.4);
+    }
+    .choice-btn strong { display: block; color: var(--gold-hi); font-size: 13.5px; margin-bottom: 2px; }
+    .choice-btn span { font-size: 11.5px; color: var(--ink-sub); }
+
+    .glossary-item {
+      background: rgba(10, 7, 24, 0.52);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 9px 11px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .endgame-banner {
+      text-align: center;
+      padding: 16px;
+      border-radius: 16px;
+      background: radial-gradient(circle at 50% 20%, rgba(255, 208, 97, 0.28), rgba(24, 16, 48, 0.94));
+      border: 1.5px solid var(--gold-hi);
+    }
+
+    .endgame-player-row {
+      background: rgba(14, 10, 32, 0.78);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 13px;
+      padding: 9px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .endgame-player-row.winner {
+      border-color: var(--gold-hi);
+      background: linear-gradient(90deg, rgba(255, 202, 87, 0.2), rgba(24, 16, 48, 0.85));
+    }
+    .endgame-player-row.cursed-loser {
+      border-color: var(--crimson);
+      background: linear-gradient(90deg, rgba(255, 79, 109, 0.2), rgba(24, 16, 48, 0.85));
+    }
+
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+    @keyframes popBounce {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes gentleInvite {
+      0%, 100% { box-shadow: var(--shadow-card), 0 0 12px rgba(255, 208, 97, 0.2); }
+      50% { box-shadow: var(--shadow-card), 0 0 22px rgba(255, 208, 97, 0.45); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
+    @media (max-width: 680px) {
+      .top-bar { height: 44px; min-height: 44px; padding: 0 8px; }
+      .brand-sub, .icon-btn span.lbl-hide-sm { display: none; }
+      #screen-game { height: calc(100dvh - 44px); padding: 4px 6px 6px; gap: 4px; }
+      .opponents-strip { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 4px; }
+      .opp-card { padding: 4px 6px; }
+      .opp-avatar { width: 28px; height: 28px; }
+      .opp-char { display: none; }
+      .phase-guide-bar { flex-direction: column; align-items: stretch; padding: 5px 8px; gap: 3px; }
+      .phase-instruction { text-align: left; font-size: 11.5px; }
+      .regions-grid { gap: 6px; }
+      .region-card { padding: 7px; border-radius: 13px; }
+      .region-flavor { display: none; }
+      .region-pick-btn { height: 28px; font-size: 11px; }
+      .hand-scroll { min-height: 74px; }
+      .chip-token { min-width: 114px; flex: 1 0 114px; padding: 5px 7px; }
+      .my-ability-desc { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+  <div id="fx-layer" aria-hidden="true"></div>
+
+  <!-- Critical Thai Error Panel -->
+  <div id="thai-error-panel" role="alert">
+    <h2>พบข้อผิดพลาดร้ายแรงของระบบเกม</h2>
+    <p>ระบบตรวจพบปัญหาที่ไม่คาดคิด คุณสามารถกดปุ่มด้านล่างเพื่อรีเซ็ตหน้าเกมใหม่ได้ทันที</p>
+    <pre id="thai-error-detail">กำลังตรวจสอบระบบ...</pre>
+    <button class="btn-primary" onclick="location.reload()">โหลดเกมใหม่อีกครั้ง</button>
+  </div>
+
+  <div id="app-shell">
+    <!-- Persistent Top Bar -->
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <div class="brand-emblem" aria-hidden="true">☀️</div>
+        <div>
+          <div class="brand-title-th">นาฬิกาสุริยันแห่งเวโลเรีย</div>
+          <div class="brand-sub">ตลาดมืดกระซิบลวง • The Sundial of Veloria</div>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <div id="hud-room-pill" class="pill-badge" style="display:none;" title="รหัสห้องออนไลน์">
+          <span>ห้อง:</span> <strong id="hud-room-code">-----</strong>
+        </div>
+        <div id="hud-round-pill" class="pill-badge" style="display:none;">
+          <span id="hud-round-text">รอบที่ 1</span>
+        </div>
+        <button id="btn-trash-view" class="icon-btn" style="display:none;" title="ดูถาดสุสานเหรียญและประวัติ">
+          <span>🗑️</span><span class="lbl-hide-sm">สุสาน</span> (<span id="hud-trash-count">0</span>)
+        </button>
+        <button id="btn-bgm" class="icon-btn active-toggle" title="เปิด/ปิด เพลงประกอบ">
+          <span>🎵</span><span class="lbl-hide-sm">เพลง</span>
+        </button>
+        <button id="btn-sfx" class="icon-btn active-toggle" title="เปิด/ปิด เสียงเอฟเฟกต์">
+          <span>🔊</span><span class="lbl-hide-sm">เสียง</span>
+        </button>
+        <button id="btn-rules" class="icon-btn" title="คู่มือกติกาและคลังเหรียญ">
+          <span>📜</span><span class="lbl-hide-sm">กติกา</span>
+        </button>
+        <button id="btn-home" class="icon-btn" style="display:none;" title="กลับหน้าเมนูหลัก">
+          <span>🏠</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: MAIN MENU -->
+    <main id="screen-menu" class="screen active">
+      <div class="menu-scroll-box">
+        <section class="hero-card">
+          <div id="hero-mascot-parade" class="mascot-parade"></div>
+          <h1 class="hero-title-th">นาฬิกาสุริยันแห่งเวโลเรีย: ตลาดมืดกระซิบลวง</h1>
+          <div class="hero-title-en">THE SUNDIAL OF VELORIA • BAZAAR OF WHISPERS</div>
+          <p class="hero-lore">
+            ยินดีต้อนรับสู่ตลาดมืดลอยฟ้ายามเที่ยงคืน! สวมบทบาทเหล่ามาสคอตจอมลวงตาทั้ง <strong>2–8 คน</strong> ออกล้วงเหรียญกลไกจาก <strong>3 เขตตลาดมืด</strong> เพื่อครอบครอง <strong>“หัวใจสุริยัน”</strong> ตอนจบเกม ระวังถูกฉกชิงกลางอากาศ และอย่าเผลอถือ <strong>“เศษเสี้ยวอเวจี”</strong> ต้องคำสาปไว้เป็นอันขาด!
+          </p>
+
+          <div class="mode-grid">
+            <button id="btn-choose-solo" class="mode-card" type="button">
+              <div id="mode-mascot-solo" class="mode-mascot-badge"></div>
+              <div>
+                <h3>🤖 เล่นคนเดียวสู้บอท (SOLO / BOT)</h3>
+                <p>ดวลไหวพริบกับแก๊งมาสคอต AI จอมเจ้าเล่ห์ 2–8 คน เลือกความฉลาดได้ 3 ระดับ ลื่นไหลฉับไว มีเอฟเฟกต์ครบครัน</p>
+              </div>
+            </button>
+            <button id="btn-choose-online" class="mode-card" type="button">
+              <div id="mode-mascot-online" class="mode-mascot-badge"></div>
+              <div>
+                <h3>🌐 เล่นออนไลน์กับเพื่อน (ONLINE P2P)</h3>
+                <p>เปิดห้องรหัส 5 ตัวอักษร หรือแชร์ลิงก์เชิญเพื่อนเล่นข้ามเครือข่ายจริง 2–8 คน รองรับเชื่อมต่อกลับที่นั่งเดิมอัตโนมัติ</p>
+              </div>
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- SCREEN 2: SOLO SETUP -->
+    <section id="screen-solo-setup" class="screen">
+      <div class="menu-scroll-box">
+        <div class="setup-panel">
+          <div class="setup-header">
+            <h2>🤖 ตั้งค่าโหมดเล่นคนเดียวสู้บอท (2–8 ผู้เล่น)</h2>
+            <button class="btn-secondary" data-nav="menu" type="button">⬅ ย้อนกลับ</button>
+          </div>
+
+          <div class="form-row">
+            <div class="field-group">
+              <label for="solo-player-name">ชื่อผู้เล่นของคุณ</label>
+              <input id="solo-player-name" class="input-box" type="text" maxlength="18" value="นักล่าสุริยัน">
+            </div>
+            <div class="field-group">
+              <label for="solo-player-count">จำนวนผู้เล่นบนโต๊ะ</label>
+              <select id="solo-player-count" class="select-box">
+                <option value="2">2 คน (ดวลตัวต่อตัว)</option>
+                <option value="3">3 คน</option>
+                <option value="4" selected>4 คน (สนุกสมดุลที่สุด)</option>
+                <option value="5">5 คน</option>
+                <option value="6">6 คน (จบเมื่อตลาดว่าง 2 เขต)</option>
+                <option value="7">7 คน (จบเมื่อตลาดว่าง 2 เขต)</option>
+                <option value="8">8 คน (ปาร์ตี้ใหญ่ 8 ที่นั่ง)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="solo-bot-diff">ความฉลาดของบอท AI</label>
+              <select id="solo-bot-diff" class="select-box">
+                <option value="casual">ฝึกหัด (เล่นชิลๆ อ่านทางง่าย)</option>
+                <option value="clever" selected>จอมโจรเจ้าเล่ห์ (จำสุสานเหรียญ & บลัฟเก่ง)</option>
+                <option value="master">ปรมาจารย์เวโลเรีย (คำนวณโอกาสแม่นยำ)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label style="font-size:13px;color:var(--gold-hi);font-weight:700;display:block;margin-bottom:8px;">
+              🎭 เลือกมาสคอตประจำตัวและพลังพิเศษ (ใช้พลิกเกมได้ 1 ครั้งต่อแมตช์):
+            </label>
+            <div id="solo-char-grid" class="char-grid"></div>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;">
+            <button id="btn-start-solo" class="btn-primary" type="button">เริ่มเปิดศึกตลาดมืดเลย! ▶</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: ONLINE P2P LOBBY -->
+    <section id="screen-online-lobby" class="screen">
+      <div class="menu-scroll-box">
+        <div class="setup-panel">
+          <div class="setup-header">
+            <h2>🌐 ห้องปาร์ตี้ออนไลน์ P2P (2–8 ผู้เล่น)</h2>
+            <button class="btn-secondary" data-nav="menu" type="button">⬅ ย้อนกลับ</button>
+          </div>
+
+          <div id="online-entry-controls" class="form-row">
+            <div class="field-group">
+              <label for="online-player-name">ชื่อผู้เล่นของคุณ (ใช้ชื่อเดิมหากหลุดแล้วกลับเข้าใหม่)</label>
+              <input id="online-player-name" class="input-box" type="text" maxlength="18" value="จอมโจรเงาจันทร์">
+            </div>
+            <div class="field-group">
+              <label for="online-join-code">รหัสห้อง 5 ตัวอักษร (กรอกเพื่อเข้าห้องเพื่อน)</label>
+              <input id="online-join-code" class="input-box" type="text" maxlength="5" placeholder="เช่น VLR8K" style="text-transform:uppercase;letter-spacing:2px;font-weight:800;">
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btn-host-room" class="btn-primary" type="button">สร้างห้องใหม่ (Host)</button>
+              <button id="btn-join-room" class="btn-secondary" type="button" style="height:42px;">เข้าร่วมห้อง</button>
+            </div>
+          </div>
+
+          <div id="online-net-diag" style="font-size:12.5px;color:var(--teal);background:rgba(0,0,0,0.35);padding:9px 13px;border-radius:10px;border:1px solid rgba(51,226,196,0.25);">
+            สถานะเครือข่าย: พร้อมเชื่อมต่อสัญญาณ P2P ข้ามเครือข่าย (WebRTC)
+          </div>
+
+          <div id="online-active-lobby" style="display:none;flex-direction:column;gap:12px;">
+            <div class="lobby-code-banner">
+              <div>
+                <div style="font-size:11.5px;color:var(--ink-sub);">รหัสห้องปาร์ตี้ของคุณ (แสดงบนแถบด้านบนตลอดเกม):</div>
+                <div id="lobby-room-code-text" class="room-code-big">-----</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <input id="invite-link-input" class="input-box" readonly style="width:230px;font-size:11.5px;user-select:all;" aria-label="ลิงก์เชิญเข้าร่วมห้อง">
+                <button id="btn-copy-invite" class="btn-secondary" type="button">📋 คัดลอกลิงก์เชิญ</button>
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size:13px;font-weight:700;color:var(--gold-hi);margin-bottom:6px;">
+                👥 ผู้เล่นในห้อง (<span id="lobby-seat-count">1</span>/8 ที่นั่ง):
+              </div>
+              <div id="lobby-seat-list" class="seat-list"></div>
+            </div>
+
+            <div>
+              <div style="font-size:12.5px;color:var(--gold-hi);font-weight:700;margin-bottom:6px;">🎭 เลือกมาสคอตประจำตัวของคุณ:</div>
+              <div id="online-char-grid" class="char-grid"></div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+              <div style="font-size:12px;color:var(--ink-sub);">
+                ต้องมีผู้เล่นอย่างน้อย 2 คนจึงเริ่มเกมได้ (โฮสต์กดเพิ่มบอท AI ร่วมวงได้)
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button id="btn-add-lobby-bot" class="btn-secondary" type="button" style="display:none;">+ เพิ่มบอท AI</button>
+                <button id="btn-start-online-game" class="btn-primary" type="button" style="display:none;">เริ่มเกมออนไลน์ ▶</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: ONE-VIEWPORT GAMEPLAY BOARD -->
+    <section id="screen-game" class="screen">
+      <!-- 1. Opponents Row -->
+      <div id="opponents-strip" class="opponents-strip"></div>
+
+      <!-- 2. Center Board -->
+      <div class="board-center">
+        <div class="phase-guide-bar">
+          <div class="phase-steps-pills">
+            <span id="pstep-draw" class="step-chip current">1. จั่วเหรียญ</span>
+            <span id="pstep-play" class="step-chip">2. หมอบเหรียญ</span>
+            <span id="pstep-resolve" class="step-chip">3. หงาย & สำแดงฤทธิ์</span>
+          </div>
+          <div id="phase-instruction-text" class="phase-instruction">
+            แตะเลือกเขตตลาดมืดด้านล่างเพื่อจั่วเหรียญลับให้ครบ 4 เหรียญ
+          </div>
+        </div>
+
+        <div id="regions-grid" class="regions-grid"></div>
+
+        <div class="resolution-bar">
+          <div id="live-feed-text" class="feed-latest">✨ เปิดตลาดมืดเวโลเรีย! เลือกจั่วเหรียญจาก 3 เขตด้านบนได้เลย</div>
+          <button id="btn-open-log" class="icon-btn" style="height:28px;font-size:11px;" type="button">📜 ประวัติ</button>
+        </div>
+      </div>
+
+      <!-- 3. Bottom Human Player Dock -->
+      <div class="player-dock">
+        <div class="dock-header">
+          <div class="my-hero-summary">
+            <div id="my-avatar-box" class="my-avatar"></div>
+            <div class="my-hero-text">
+              <div class="my-name-line">
+                <span id="my-player-name">ผู้เล่น</span>
+                <span id="my-seal-badge" class="pill-badge" style="display:none;padding:1px 7px;font-size:10px;">👑 เจ้าตลาด</span>
+                <span id="my-shield-badge" class="pill-badge" style="display:none;padding:1px 7px;font-size:10px;border-color:var(--teal);color:#a6fff0;">🛡️ เกราะคุ้มกัน</span>
+              </div>
+              <div id="my-ability-line" class="my-ability-desc">ความสามารถพิเศษ</div>
+            </div>
+          </div>
+
+          <div class="dock-actions">
+            <button id="btn-use-ability" class="ability-btn" type="button">✨ ใช้พลังพิเศษ</button>
+            <button id="btn-confirm-play" class="btn-primary" style="height:36px;padding:0 16px;font-size:13px;display:none;" type="button">
+              ยืนยันหมอบเหรียญ ▶
+            </button>
+          </div>
+        </div>
+
+        <div id="my-hand-scroll" class="hand-scroll"></div>
+      </div>
+    </section>
+
+    <!-- MODAL: INTERACTIVE EFFECT / ABILITY PROMPT -->
+    <div id="modal-prompt" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-box" style="max-width:560px;">
+        <div class="modal-header">
+          <h3 id="prompt-title">🎯 เลือกเป้าหมาย</h3>
+        </div>
+        <div class="modal-body">
+          <p id="prompt-subtitle" style="margin:0;color:var(--ink-sub);font-size:13px;"></p>
+          <div id="prompt-choices" class="choice-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: PRIVATE SECRET INSPECTION / CHIP DETAIL -->
+    <div id="modal-secret" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-box" style="max-width:480px;">
+        <div class="modal-header">
+          <h3 id="secret-title">👁️ ข้อมูลลับเฉพาะคุณ</h3>
+        </div>
+        <div id="secret-body" class="modal-body"></div>
+        <div style="display:flex;justify-content:flex-end;">
+          <button id="btn-close-secret" class="btn-primary" type="button">เข้าใจแล้ว ปิดหน้าต่าง</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: ENDGAME VICTORY / EVERYONE LOSES / STATS -->
+    <div id="modal-endgame" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-box" style="max-width:720px;">
+        <div class="modal-header">
+          <h3 id="endgame-modal-title">🏁 บทสรุปแห่งตลาดมืดเวโลเรีย</h3>
+        </div>
+        <div class="modal-body">
+          <div id="endgame-headline-box" class="endgame-banner"></div>
+          <div id="endgame-stats-line" style="font-size:12.5px;color:var(--ink-sub);text-align:center;"></div>
+          <div id="endgame-hands-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <button id="btn-endgame-menu" class="btn-secondary" type="button">🏠 กลับหน้าหลัก</button>
+          <button id="btn-endgame-rematch" class="btn-primary" type="button">🔄 เล่นแมตช์ใหม่อีกครั้ง ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: COMPLETE THAI RULES & GLOSSARY -->
+    <div id="modal-rules" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-box">
+        <div class="modal-header">
+          <h3>📜 คู่มือกติกาฉบับเข้าใจง่าย & คลังเหรียญเวโลเรีย</h3>
+          <button id="btn-close-rules" class="btn-secondary" style="height:32px;padding:0 12px;" type="button">ปิด</button>
+        </div>
+        <div id="rules-modal-content" class="modal-body" style="font-size:13px;line-height:1.52;"></div>
+      </div>
+    </div>
+
+    <!-- MODAL: PUBLIC TRASH & LOG -->
+    <div id="modal-trash-log" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-box">
+        <div class="modal-header">
+          <h3 id="trash-log-title">🗑️ ถาดสุสานเหรียญ & ประวัติการเล่น</h3>
+          <button id="btn-close-trash-log" class="btn-secondary" style="height:32px;padding:0 12px;" type="button">ปิด</button>
+        </div>
+        <div id="trash-log-content" class="modal-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       CRITICAL THAI ERROR HANDLER
+       ========================================================================= */
+    (function setupErrorTrap() {
+      function showThaiError(msg, detail) {
+        const panel = document.getElementById('thai-error-panel');
+        const pre = document.getElementById('thai-error-detail');
+        if (panel && pre) {
+          pre.textContent = msg + (detail ? '\n\n' + detail : '');
+          panel.style.display = 'block';
+        }
+      }
+      window.addEventListener('error', function (e) {
+        showThaiError('ข้อผิดพลาดของสคริปต์: ' + (e.message || 'ไม่ทราบสาเหตุ'), e.filename ? (e.filename + ':' + e.lineno) : '');
+      });
+      window.addEventListener('unhandledrejection', function (e) {
+        const reason = e.reason && (e.reason.stack || e.reason.message) ? (e.reason.stack || e.reason.message) : String(e.reason);
+        if (reason && (reason.includes('Peer') || reason.includes('CANCEL_MATCH'))) return;
+        showThaiError('ข้อผิดพลาดการทำงานแบบอะซิงโครนัส:', reason);
+      });
+    })();
+
+    /* =========================================================================
+       1. ORIGINAL UNIVERSE DATABASES: REGIONS (3), CHIPS (62), MASCOT HEROES (8)
+       ========================================================================= */
+    const REGIONS_META = [
+      {
+        id: 0,
+        key: 'LANTERN_ALLEY',
+        name: 'ตรอกตะเกียงม่วง',
+        subtitle: 'ฮูกพยากรณ์ • เน้นส่องลับและหาศิลา',
+        accent: '#a97aff'
+      },
+      {
+        id: 1,
+        key: 'IRONMIST_DOCKS',
+        name: 'ท่าเรือหมอกเหล็ก',
+        subtitle: 'ปูสลัดอากาศ • เน้นฉกชิงและปล้นมือ',
+        accent: '#33e2c4'
+      },
+      {
+        id: 2,
+        key: 'MIRROR_SPIRE',
+        name: 'หอคอยกระจกเงา',
+        subtitle: 'ภูตกระจกเงา • คลังศิลาและสลับชะตา',
+        accent: '#ff9a48'
+      }
+    ];
+
+    const CHIP_TYPES = {
+      HEART_SUNDIAL: {
+        typeId: 'HEART_SUNDIAL',
+        name: 'หัวใจสุริยัน',
+        category: 'RELIC',
+        categoryLabel: '👑 ศิลาชนะเกม (ห้ามเล่น)',
+        count: 1,
+        playable: false,
+        trashable: false,
+        isRelic: true,
+        timing: 'PASSIVE',
+        regionWeight: [1, 1, 2],
+        color: '#ffd452',
+        desc: 'ศิลาแห่งผู้ปกครอง! ห้ามเล่นหรือทิ้ง ผู้ที่ถือไว้ตอนจบเกม (โดยไม่ติดเศษเสี้ยวอเวจี) คือผู้ชนะสูงสุด!'
+      },
+      VOID_SHARD: {
+        typeId: 'VOID_SHARD',
+        name: 'เศษเสี้ยวอเวจี',
+        category: 'RELIC_CURSED',
+        categoryLabel: '💀 ศิลาคำสาป (ห้ามเล่น)',
+        count: 1,
+        playable: false,
+        trashable: false,
+        isRelic: true,
+        timing: 'PASSIVE',
+        regionWeight: [1, 1, 2],
+        color: '#ff4f6d',
+        desc: 'ศิลาต้องคำสาป! ห้ามเล่นหรือทิ้ง ถือตอนจบเกมแพ้ทันที! หากถือคู่กับหัวใจสุริยัน คนอื่นทุกคนชนะร่วมกันแทน!'
+      },
+      FOOLS_PRISM: {
+        typeId: 'FOOLS_PRISM',
+        name: 'ปริซึมลวงตา',
+        category: 'RELIC_DECOY',
+        categoryLabel: '💎 ศิลาจำแลง (ห้ามเล่น)',
+        count: 1,
+        playable: false,
+        trashable: false,
+        isRelic: true,
+        timing: 'PASSIVE',
+        regionWeight: [2, 1, 2],
+        color: '#67e8f9',
+        desc: 'ศิลาปลอมสุดแสบ! ห้ามเล่นหรือทิ้ง ส่งเสียงระฆังเหมือนศิลาจริง ใช้ล่อให้ศัตรูมาขโมยเก้อ!'
+      },
+      SHADOW_RAIDER: {
+        typeId: 'SHADOW_RAIDER',
+        name: 'จอมโจรสลับเงา',
+        category: 'THIEF',
+        categoryLabel: '⚡ เมื่อหงาย • ฉกตัดหน้า',
+        count: 6,
+        playable: true,
+        trashable: true,
+        isRelic: false,
+        timing: 'ON_REVEAL',
+        regionWeight: [1, 3, 2],
+        color: '#c084fc',
+        desc: 'ทำงานก่อน! เสี่ยงเหรียญ 2 ครั้ง ถ้าออกสุริยันอย่างน้อย 1 ครั้ง ขโมยเหรียญที่คนอื่นเพิ่งหงายเข้ามือคุณ (เขาอดใช้ผล!)'
+      },
+      IRON_WARDEN: {
+        typeId: 'IRON_WARDEN',
+        name: 'ผู้พิทักษ์เกราะเหล็ก',
+        category: 'GUARD',
+        categoryLabel: '🛡️ เมื่อหงาย • ตั้งป้อม',
+        count: 6,
+        playable: true,
+        trashable: true,
+        isRelic: false,
+        timing: 'ON_REVEAL_PERMANENT',
+        regionWeight: [2, 2, 2],
+        color: '#38bdf8',
+        desc: 'ทำงานก่อน! โอกาสสำเร็จสูง กางเกราะป้องกันไม่ให้ใครขโมยหรือสลับเหรียญในมือคุณตลอดรอบนี้!'
+      },
+      ORACLE_BELL: {
+        typeId: 'ORACLE_BELL',
+        name: 'นักพยากรณ์ระฆังทอง',
+        category: 'MYSTIC',
+        categoryLabel: '🔔 สำแดงผล • ค้นหาศิลา',
+        count: 6,
+        playable: true,
+        trashable: true,
+        isRelic: false,
+        timing: 'RESOLVE',
+        regionWeight: [3, 1, 2],
+        color: '#facc15',
+        desc: 'จั่ว 2 เหรียญจากเขตที่เลือก หากได้ "ศิลาโบราณ" ระฆังทองจะดังลั่นบอกทุกคนในโต๊ะทันที!'
+      },
+      SMUGGLER_BROKER: {
+        typeId: 'SMUGGLER_BROKER',
+        name: 'นายหน้าตลาดมืด',
+        category: 'THIEF',
+        categoryLabel: '💼 สำแดงผล • ปล้น/ซ่อน',
+        count: 7,
+        playable: true,
+        trashable: true,
+        isRelic: false,
+        timing: 'RESOLVE',
+        regionWeight: [1, 3, 2],
+        color: '#34d399',
+        desc: 'เลือกจั่ว 2 เหรียญ หรือ ขโมยสุ่ม 2 เหรียญจากคู่แข่ง 1 คน แล้วเลือกซ่อนเหรียญในมือ 1 เหรียญลงเขตตลาด'
+      },
+      PHANTOM_PICKPOCKET: {
+        typeId: 'PHANTOM_PICKPOCKET',
+        name: 'จอมฉกไร้ร่องรอย',
+        category: 'THIEF',
+        categoryLabel: '🧤 สำแดงผล • ขโมยไว',
+        count: 7,
+        playable: true,
+        trashable: true,
+        isRelic: false,
+        timing: 'RESOLVE',
+        regionWeight: [1, 4, 2],
+        color: '#fb7185',
+        desc: 'สุ่มขโมย 1 เหรียญจากมือเป้าหมาย และถ้ามือคุณมีน้อยกว่า 5 เหรียญ ได้ขโมยซ้ำอีกครั้งทันที!'
+      },
+      MIRROR_SWAPER: {
+        typeId: 'MIRROR_SWAPER',
+        name: 'นักมายากลกระจกสลับ',
+        category: 'TRICK',
+        categoryLabel: '🪞 สำแดงผล • ยัดคำสาป',
+        count: 5,
+        playable: true,
+        trashable: true,
+        isRelic: false,
+        timing: 'RESOLVE',
+        regionWeight: [2, 1, 3],
+        color: '#f472b6',
+        desc: 'เลือกเหรียญในมือคุณ 1 เหรียญยัดใส่มือเป้าหมาย แล้วสุ่มดึงเหรียญของเขากลับมา 1 เหรียญ!'
+      },
+      WHISPER_SEER: {
+        typeId: 'WHISPER_SEER',
+        name: 'เนตรกระซิบส่องลับ',
+        category: 'MYSTIC',
+        categoryLabel: '👁️ สำแดงผล • แอบส่อง',
+        count: 6,
+        playable: true,
+        trashable: true,
+        isRelic: false,
+        timing: 'RESOLVE',
+        regionWeight: [4, 1, 1],
+        color: '#a78bfa',
+        desc: 'แอบดูเหรียญสุ่ม 2 เหรียญในมือคู่แข่งแบบรู้คนเดียว พร้อมจั่วเพิ่มฟรี 1 เหรียญจากตลาด'
+      },
+      WIND_CIRCLE: {
+        typeId: 'WIND_CIRCLE',
+        name: 'วงเวทพายุหมุน',
+        category: 'CHAOS',
+        categoryLabel: '🌪️ สำแดงผล • วนทั้งโต๊ะ',
+        count: 5,
+        playable: true,
+        trashable: true,
+        isRelic: false,
+        timing: 'RESOLVE',
+        regionWeight: [2, 2, 3],
+        color: '#2dd4bf',
+        desc: 'เลือกซ้ายหรือขวา! ทุกคนที่ไม่ติดเกราะจะสุ่มฉกเหรียญ 1 ใบจากคนข้างเคียงพร้อมกันทั้งโต๊ะ!'
+      },
+      GUILD_INQUISITOR: {
+        typeId: 'GUILD_INQUISITOR',
+        name: 'ผู้ตรวจการกิลด์',
+        category: 'ORDER',
+        categoryLabel: '⚖️ สำแดงผล • ริบโจร',
+        count: 5,
+        playable: true,
+        trashable: true,
+        isRelic: false,
+        timing: 'RESOLVE',
+        regionWeight: [2, 2, 1],
+        color: '#fb923c',
+        desc: 'ชี้ผู้ต้องสงสัย 1 คน บังคับทิ้งเหรียญสายโจรกรรมในมือเขาลงสุสาน ถ้าเขาไม่มี คุณได้จั่วฟรี 1 เหรียญ'
+      },
+      ALCHEMIST_TINKER: {
+        typeId: 'ALCHEMIST_TINKER',
+        name: 'ช่างกลแปรธาตุ',
+        category: 'CRAFT',
+        categoryLabel: '⚙️ สำแดงผล • เร่งตลาดวาย',
+        count: 6,
+        playable: true,
+        trashable: true,
+        isRelic: false,
+        timing: 'RESOLVE',
+        regionWeight: [2, 1, 3],
+        color: '#a3e635',
+        desc: 'จั่ว 2 เหรียญจากเขตที่เลือก แล้วแอบคืนเหรียญในมือ 1 เหรียญไปคละซ่อนในเขตใดก็ได้'
+      }
+    };
+
+    const CHARACTERS = [
+      {
+        id: 'VESPER',
+        name: 'เวสเปอร์ จิ้งจอกหน้ากากเงา',
+        role: 'มาสคอตจิ้งจอกจอมสลับ',
+        color: '#b784ff',
+        abilityName: 'สลับเงาพริบตา',
+        abilityDesc: 'กดใช้ก่อนหมอบเหรียญ (1 ครั้ง/เกม): เลือกเหรียญในมือ 1 ใบ สลับกับเหรียญสุ่มในเขตตลาดทันที'
+      },
+      {
+        id: 'SYLVIA',
+        name: 'มาดามซิลเวีย เหมียวผู้หยั่งรู้',
+        role: 'มาสคอตแมวแม่มดประมูลมืด',
+        color: '#f7b955',
+        abilityName: 'ตาชั่งอ่านใจ',
+        abilityDesc: 'กดใช้ก่อนหมอบเหรียญ (1 ครั้ง/เกม): แอบส่องดูเหรียญทุกใบในมือคู่แข่ง 1 คนทันที!'
+      },
+      {
+        id: 'GROWL',
+        name: 'กัปตันกราวล์ ฉลามสมอเหล็ก',
+        role: 'มาสคอตฉลามสลัดอากาศ',
+        color: '#33e2c4',
+        abilityName: 'ตะขอเกี่ยวชะตา',
+        abilityDesc: 'กดใช้ก่อนหมอบเหรียญ (1 ครั้ง/เกม): สุ่มฉกเหรียญ 1 ใบจากมือเป้าหมายมาเป็นของคุณทันที!'
+      },
+      {
+        id: 'AURORA',
+        name: 'ออโรร่า กระรอกน้อยแสงดาว',
+        role: 'มาสคอตผู้พิทักษ์ดารา',
+        color: '#69b7ff',
+        abilityName: 'ม่านดารานิรันดร์',
+        abilityDesc: 'กดใช้ก่อนหมอบเหรียญ (1 ครั้ง/เกม): กางเกราะคุ้มกันมือคุณจากการถูกฉกและสลับตลอดรอบนี้!'
+      },
+      {
+        id: 'NOX',
+        name: 'น็อกซ์ ก๊อบลินปรุงยาพิษ',
+        role: 'มาสคอตจอมยัดเยียดคำสาป',
+        color: '#ff5c77',
+        abilityName: 'ถ่ายเทมลทิน',
+        abilityDesc: 'กดใช้ก่อนหมอบเหรียญ (1 ครั้ง/เกม): เลือกเหรียญในมือ 1 ใบยัดใส่คนอื่น แล้วสุ่มดึงของเขามา 1 ใบ!'
+      },
+      {
+        id: 'PIPPA',
+        name: 'พิพพา กระต่ายไขลาน',
+        role: 'มาสคอตช่างนาฬิกาความเร็วสูง',
+        color: '#ffd166',
+        abilityName: 'ไขลานเร่งเวลา',
+        abilityDesc: 'กดใช้ก่อนหมอบเหรียญ (1 ครั้ง/เกม): รอบนี้เหรียญคุณได้สำแดงฤทธิ์เป็นคิวแรกสุด แซงหน้าเจ้าตลาด!'
+      },
+      {
+        id: 'BASIL',
+        name: 'ลอร์ดบาซิล ตูบนักสืบแว่นเดียว',
+        role: 'มาสคอตนักสะสมผู้ถือเข็มทิศ',
+        color: '#b8f261',
+        abilityName: 'เข็มทิศสุริยัน',
+        abilityDesc: 'กดใช้ก่อนหมอบเหรียญ (1 ครั้ง/เกม): เข็มทิศกระซิบบอกคุณคนเดียวว่า "หัวใจสุริยัน" อยู่ที่ไหน!'
+      },
+      {
+        id: 'ZAFIRA',
+        name: 'ซาฟิร่า จิ้งจอกทะเลทราย',
+        role: 'มาสคอตนักระบำมีดบิน',
+        color: '#ff9248',
+        abilityName: 'พายุพัดสลับ',
+        abilityDesc: 'กดใช้ก่อนหมอบเหรียญ (1 ครั้ง/เกม): จั่วฟรี 2 เหรียญจากตลาด แล้วเลือกซ่อนคืน 1 เหรียญลงเขตอื่น!'
+      }
+    ];
+
+    const BOT_NAMES_TH = [
+      'เรเวน จอมล้วง',
+      'มิร่า เงากระจก',
+      'คาร์ลอส เขี้ยวทอง',
+      'ลูน่า นักอ่านดาว',
+      'บารอน กัสปาร์',
+      'เฟนริส หมอกทมิฬ',
+      'เซเรน่า พรายกระซิบ'
+    ];
+
+    /* =========================================================================
+       2. EXPRESSIVE CARTOON MASCOT & CHIP SVG ARTWORK GENERATORS
+       ========================================================================= */
+    function renderCharacterAvatarSVG(charId) {
+      const ch = CHARACTERS.find(c => c.id === charId) || CHARACTERS[0];
+      const col = ch.color;
+      let art = '';
+      switch (charId) {
+        case 'VESPER': // Cute sly purple fox thief with mask
+          art = `
+            <polygon points="10,24 14,7 24,18" fill="#9b6bff"/><polygon points="40,24 36,7 26,18" fill="#9b6bff"/>
+            <polygon points="13,21 15,11 21,18" fill="#ffd6e7"/><polygon points="37,21 35,11 29,18" fill="#ffd6e7"/>
+            <ellipse cx="25" cy="29" rx="14" ry="12" fill="#b784ff"/>
+            <ellipse cx="25" cy="33" rx="10" ry="7.5" fill="#fff5fa"/>
+            <path d="M13 24 Q25 20 37 24 L35 29 Q25 26 15 29 Z" fill="#23143d"/>
+            <circle cx="19.5" cy="26.2" r="2.2" fill="#ffe47a"/><circle cx="30.5" cy="26.2" r="2.2" fill="#ffe47a"/>
+            <polygon points="23,31 27,31 25,33.5" fill="#2d194d"/>
+            <path d="M22 35.5 Q25 38 28 35.5" stroke="#2d194d" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+          break;
+        case 'SYLVIA': // Golden witch cat with hat & gem
+          art = `
+            <polygon points="12,22 16,10 23,18" fill="#f7b955"/><polygon points="38,22 34,10 27,18" fill="#f7b955"/>
+            <ellipse cx="25" cy="29" rx="13.5" ry="11.5" fill="#ffd07b"/>
+            <path d="M9 18 Q25 14 41 18 L25 4 Z" fill="#3a1f5d" stroke="#ffe18d" stroke-width="1.4"/>
+            <circle cx="25" cy="13" r="2.5" fill="#33e2c4"/>
+            <circle cx="19.5" cy="28" r="2.4" fill="#241438"/><circle cx="30.5" cy="28" r="2.4" fill="#241438"/>
+            <circle cx="18.8" cy="27.2" r="0.9" fill="#fff"/><circle cx="29.8" cy="27.2" r="0.9" fill="#fff"/>
+            <ellipse cx="15.5" cy="31.5" rx="2.5" ry="1.4" fill="#ff7a9e" opacity="0.65"/>
+            <ellipse cx="34.5" cy="31.5" rx="2.5" ry="1.4" fill="#ff7a9e" opacity="0.65"/>
+            <path d="M22 33 Q25 35.5 28 33" stroke="#241438" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+          break;
+        case 'GROWL': // Cute chubby pirate shark with captain hat
+          art = `
+            <ellipse cx="25" cy="30" rx="14" ry="12" fill="#33e2c4"/>
+            <ellipse cx="25" cy="34" rx="10" ry="7" fill="#e6fffb"/>
+            <path d="M11 19 L25 9 L39 19 Q25 22 11 19 Z" fill="#1b1438" stroke="#ffd452" stroke-width="1.5"/>
+            <circle cx="25" cy="15" r="2" fill="#ffd452"/>
+            <circle cx="19" cy="26.5" r="2.4" fill="#141029"/><circle cx="18.3" cy="25.8" r="0.9" fill="#fff"/>
+            <path d="M27 24 L35 27 M31 23.5 A3 3 0 1 1 29 28" fill="#141029" stroke="#141029" stroke-width="1.6"/>
+            <path d="M19 33 H31 L29 36 L27 33 L25 36 L23 33 L21 36 Z" fill="#fff" stroke="#141029" stroke-width="1"/>`;
+          break;
+        case 'AURORA': // Starry sky squirrel/fairy mascot
+          art = `
+            <circle cx="15" cy="16" r="5" fill="#69b7ff"/><circle cx="35" cy="16" r="5" fill="#69b7ff"/>
+            <circle cx="15" cy="16" r="2.6" fill="#d9eeff"/><circle cx="35" cy="16" r="2.6" fill="#d9eeff"/>
+            <ellipse cx="25" cy="29" rx="13.5" ry="12" fill="#85c7ff"/>
+            <polygon points="25,7 27,12 32,12 28,15 29.5,20 25,17 20.5,20 22,15 18,12 23,12" fill="#fff199" stroke="#f4b43a" stroke-width="0.9"/>
+            <circle cx="19.5" cy="28" r="2.5" fill="#191336"/><circle cx="30.5" cy="28" r="2.5" fill="#191336"/>
+            <circle cx="18.7" cy="27" r="1" fill="#fff"/><circle cx="29.7" cy="27" r="1" fill="#fff"/>
+            <ellipse cx="15.5" cy="31.5" rx="2.6" ry="1.5" fill="#ff85a8" opacity="0.7"/>
+            <ellipse cx="34.5" cy="31.5" rx="2.6" ry="1.5" fill="#ff85a8" opacity="0.7"/>
+            <path d="M22.5 33 Q25 35.5 27.5 33" stroke="#191336" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+          break;
+        case 'NOX': // Cheeky crimson imp alchemist with horns
+          art = `
+            <path d="M13 18 Q10 8 18 12" fill="#ffd452"/><path d="M37 18 Q40 8 32 12" fill="#ffd452"/>
+            <polygon points="7,25 14,22 13,30" fill="#ff5c77"/><polygon points="43,25 36,22 37,30" fill="#ff5c77"/>
+            <ellipse cx="25" cy="29" rx="13" ry="11.5" fill="#ff5c77"/>
+            <circle cx="19.5" cy="27" r="3" fill="#fff29c"/><circle cx="30.5" cy="27" r="3" fill="#fff29c"/>
+            <circle cx="19.8" cy="27" r="1.4" fill="#240915"/><circle cx="30.2" cy="27" r="1.4" fill="#240915"/>
+            <path d="M18 33.5 Q25 38 32 33.5" stroke="#240915" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <polygon points="20,34.5 21.5,37.5 23,35" fill="#fff"/><polygon points="27,35 28.5,37.5 30,34.5" fill="#fff"/>`;
+          break;
+        case 'PIPPA': // Cute clockwork bunny with brass goggles
+          art = `
+            <ellipse cx="19" cy="11" rx="3.8" ry="9" fill="#ffd166"/><ellipse cx="31" cy="11" rx="3.8" ry="9" fill="#ffd166"/>
+            <ellipse cx="19" cy="11" rx="2" ry="6" fill="#ff9ebb"/><ellipse cx="31" cy="11" rx="2" ry="6" fill="#ff9ebb"/>
+            <ellipse cx="25" cy="30" rx="13" ry="11" fill="#ffe299"/>
+            <rect x="13" y="19" width="24" height="6" rx="3" fill="#7c4b0c"/>
+            <circle cx="19.5" cy="22" r="4.2" fill="#38bdf8" stroke="#ffd452" stroke-width="1.8"/>
+            <circle cx="30.5" cy="22" r="4.2" fill="#38bdf8" stroke="#ffd452" stroke-width="1.8"/>
+            <circle cx="19.5" cy="30" r="2.2" fill="#241404"/><circle cx="30.5" cy="30" r="2.2" fill="#241404"/>
+            <circle cx="25" cy="32.5" r="1.8" fill="#ff7597"/>`;
+          break;
+        case 'BASIL': // Gentleman detective hound with monocle & top hat
+          art = `
+            <ellipse cx="12" cy="30" rx="4" ry="8" fill="#7a9e35"/><ellipse cx="38" cy="30" rx="4" ry="8" fill="#7a9e35"/>
+            <ellipse cx="25" cy="29" rx="13" ry="11.5" fill="#b8f261"/>
+            <rect x="16" y="6" width="18" height="10" rx="2" fill="#261b47" stroke="#ffd452" stroke-width="1.3"/>
+            <rect x="12" y="15" width="26" height="3" rx="1.5" fill="#261b47"/>
+            <circle cx="19" cy="27.5" r="2.2" fill="#1b2608"/>
+            <circle cx="30.5" cy="27.5" r="4.5" fill="rgba(103,232,249,0.28)" stroke="#ffd452" stroke-width="1.8"/>
+            <circle cx="30.5" cy="27.5" r="1.8" fill="#1b2608"/>
+            <ellipse cx="25" cy="32" rx="3" ry="2" fill="#261b47"/>`;
+          break;
+        default: // ZAFIRA: Desert fennec lynx with jewel tiara
+          art = `
+            <polygon points="8,22 14,6 23,18" fill="#ff9248"/><polygon points="42,22 36,6 27,18" fill="#ff9248"/>
+            <polygon points="11,20 15,10 21,18" fill="#ffe3ba"/><polygon points="39,20 35,10 29,18" fill="#ffe3ba"/>
+            <ellipse cx="25" cy="29" rx="13.5" ry="11.5" fill="#ffb070"/>
+            <polygon points="25,14 28,19 25,23 22,19" fill="#33e2c4" stroke="#fff" stroke-width="1"/>
+            <circle cx="19.5" cy="28.5" r="2.4" fill="#2b1306"/><circle cx="30.5" cy="28.5" r="2.4" fill="#2b1306"/>
+            <circle cx="18.8" cy="27.7" r="0.9" fill="#fff"/><circle cx="29.8" cy="27.7" r="0.9" fill="#fff"/>
+            <path d="M22 34 Q25 36.5 28 34" stroke="#2b1306" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+      }
+      return `<svg viewBox="0 0 50 46" width="100%" height="100%" aria-hidden="true">
+        <defs>
+          <radialGradient id="bg_${charId}" cx="50%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="${col}" stop-opacity="0.32"/>
+            <stop offset="100%" stop-color="#120c29" stop-opacity="0.95"/>
+          </radialGradient>
+        </defs>
+        <rect width="50" height="46" fill="url(#bg_${charId})"/>
+        ${art}
+      </svg>`;
+    }
+
+    function renderRegionMascotPileSVG(regionId, count) {
+      if (count <= 0) {
+        return `<svg class="region-mascot-svg" viewBox="0 0 80 80">
+          <circle cx="40" cy="40" r="28" fill="rgba(255,79,109,0.14)" stroke="#ff5c77" stroke-dasharray="5 4" stroke-width="2.5"/>
+          <text x="40" y="45" text-anchor="middle" fill="#ff9eab" font-size="13" font-weight="800">ตลาดวาย!</text>
+        </svg>`;
+      }
+      const stackCount = Math.min(4, Math.max(1, Math.ceil(count / 5)));
+      let coins = '';
+      for (let i = 0; i < stackCount; i++) {
+        const y = 68 - i * 4.5;
+        coins += `<ellipse cx="40" cy="${y}" rx="25" ry="7.5" fill="#2a1c52" stroke="#ffcf67" stroke-width="1.8"/>`;
+      }
+      let keeper = '';
+      if (regionId === 0) {
+        // Cute Mystic Owl holding a glowing purple lantern
+        keeper = `
+          <ellipse cx="40" cy="38" rx="16" ry="15" fill="#9b6bff"/>
+          <polygon points="27,27 31,18 36,26" fill="#7c4dff"/><polygon points="53,27 49,18 44,26" fill="#7c4dff"/>
+          <circle cx="34" cy="36" r="5.5" fill="#fff7d6"/><circle cx="46" cy="36" r="5.5" fill="#fff7d6"/>
+          <circle cx="34" cy="36" r="2.6" fill="#1e1136"/><circle cx="46" cy="36" r="2.6" fill="#1e1136"/>
+          <polygon points="38,41 42,41 40,45" fill="#ffca57"/>`;
+      } else if (regionId === 1) {
+        // Cute Pirate Crab with eyepatch & teal shell
+        keeper = `
+          <path d="M20 34 C15 24 24 20 27 28" stroke="#ff6b8b" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M60 34 C65 24 56 20 53 28" stroke="#ff6b8b" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <ellipse cx="40" cy="40" rx="18" ry="13" fill="#33e2c4" stroke="#a6fff0" stroke-width="1.5"/>
+          <circle cx="34" cy="37" r="3" fill="#10212b"/><circle cx="46" cy="37" r="3" fill="#10212b"/>
+          <circle cx="33.2" cy="36" r="1" fill="#fff"/><circle cx="45.2" cy="36" r="1" fill="#fff"/>
+          <path d="M35 44 Q40 48 45 44" stroke="#10212b" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+      } else {
+        // Cute Golden Mirror Sprite Spirit with crown
+        keeper = `
+          <polygon points="31,23 35,15 40,21 45,15 49,23" fill="#ffd452" stroke="#fff" stroke-width="1"/>
+          <ellipse cx="40" cy="39" rx="16" ry="14" fill="#ff9a48" stroke="#ffe0b2" stroke-width="1.5"/>
+          <circle cx="34.5" cy="38" r="2.7" fill="#2b1204"/><circle cx="45.5" cy="38" r="2.7" fill="#2b1204"/>
+          <circle cx="33.8" cy="37" r="1" fill="#fff"/><circle cx="44.8" cy="37" r="1" fill="#fff"/>
+          <ellipse cx="30" cy="42" rx="2.5" ry="1.3" fill="#ff5c77" opacity="0.7"/>
+          <ellipse cx="50" cy="42" rx="2.5" ry="1.3" fill="#ff5c77" opacity="0.7"/>
+          <path d="M36 44 Q40 47 44 44" stroke="#2b1204" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+      }
+      return `<svg class="region-mascot-svg" viewBox="0 0 80 78" aria-hidden="true">${coins}${keeper}</svg>`;
+    }
+
+    function renderChipIconSVG(typeId, size = 22) {
+      const meta = CHIP_TYPES[typeId] || CHIP_TYPES.ORACLE_BELL;
+      const c = meta.color;
+      let inner = '';
+      switch (typeId) {
+        case 'HEART_SUNDIAL':
+          inner = `<polygon points="12,2 15,8 22,9 17,14 18,21 12,17.5 6,21 7,14 2,9 9,8" fill="${c}" stroke="#fff9d6" stroke-width="1.3"/><circle cx="12" cy="12" r="3.4" fill="#2b1903"/>`;
+          break;
+        case 'VOID_SHARD':
+          inner = `<polygon points="12,2 19,10 15,22 9,22 5,10" fill="${c}" stroke="#ffc2cd" stroke-width="1.3"/><path d="M12 6V16M9 11L15 13" stroke="#1e050a" stroke-width="1.9" stroke-linecap="round"/>`;
+          break;
+        case 'FOOLS_PRISM':
+          inner = `<polygon points="12,3 21,19 3,19" fill="rgba(103,232,249,0.25)" stroke="${c}" stroke-width="2"/><circle cx="12" cy="14" r="2.6" fill="${c}"/>`;
+          break;
+        case 'SHADOW_RAIDER':
+          inner = `<path d="M4 16C6 8.5 18 8.5 20 16C16 18.5 8 18.5 4 16Z" fill="${c}"/><circle cx="9.5" cy="13.5" r="1.5" fill="#12091f"/><circle cx="14.5" cy="13.5" r="1.5" fill="#12091f"/>`;
+          break;
+        case 'IRON_WARDEN':
+          inner = `<path d="M12 3L19 6V12C19 16.5 16 19.8 12 21C8 19.8 5 16.5 5 12V6L12 3Z" fill="${c}" fill-opacity="0.34" stroke="${c}" stroke-width="2"/>`;
+          break;
+        case 'ORACLE_BELL':
+          inner = `<path d="M12 4C8.5 4 7 7 7 11L5 16H19L17 11C17 7 15.5 4 12 4Z" fill="${c}"/><circle cx="12" cy="18.5" r="2.1" fill="#fff"/>`;
+          break;
+        case 'SMUGGLER_BROKER':
+          inner = `<rect x="5" y="7" width="14" height="11" rx="2.5" stroke="${c}" stroke-width="2" fill="none"/><path d="M9 7V5H15V7M5 12H19" stroke="${c}" stroke-width="1.8"/>`;
+          break;
+        case 'PHANTOM_PICKPOCKET':
+          inner = `<path d="M7 18L17 6M17 6H11M17 6V12" stroke="${c}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`;
+          break;
+        case 'MIRROR_SWAPER':
+          inner = `<path d="M6 9H18L15 6M18 15H6L9 18" stroke="${c}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+          break;
+        case 'WHISPER_SEER':
+          inner = `<path d="M2.5 12C5 7.5 19 7.5 21.5 12C19 16.5 5 16.5 2.5 12Z" stroke="${c}" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="3" fill="${c}"/>`;
+          break;
+        case 'WIND_CIRCLE':
+          inner = `<path d="M12 4A8 8 0 1 1 5.5 16.5" stroke="${c}" stroke-width="2.1" fill="none" stroke-linecap="round"/><polygon points="12,2 16,6 11,7" fill="${c}"/>`;
+          break;
+        case 'GUILD_INQUISITOR':
+          inner = `<circle cx="11" cy="11" r="5.5" stroke="${c}" stroke-width="2.1" fill="none"/><path d="M15.5 15.5L20 20" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`;
+          break;
+        default:
+          inner = `<path d="M9 4H15M10 4V9L5.5 17.5C5 18.5 5.7 20 7 20H17C18.3 20 19 18.5 18.5 17.5L14 9V4" stroke="${c}" stroke-width="2" fill="none"/>`;
+      }
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`;
+    }
+
+    /* Visual Flying Chip Animation between Board Elements */
+    function spawnFlyingChipFX(fromEl, toEl, emoji = '🪙') {
+      if (!fromEl || !toEl) return;
+      const layer = document.getElementById('fx-layer');
+      if (!layer) return;
+      const r1 = fromEl.getBoundingClientRect();
+      const r2 = toEl.getBoundingClientRect();
+      if (r1.width === 0 || r2.width === 0) return;
+
+      const fx = document.createElement('div');
+      fx.className = 'flying-chip-fx';
+      fx.textContent = emoji;
+      const sx = r1.left + r1.width / 2;
+      const sy = r1.top + r1.height / 2;
+      const dx = r2.left + r2.width / 2 - sx;
+      const dy = r2.top + r2.height / 2 - sy;
+
+      fx.style.left = sx + 'px';
+      fx.style.top = sy + 'px';
+      layer.appendChild(fx);
+
+      requestAnimationFrame(() => {
+        fx.style.transform = `translate(${dx}px, ${dy}px) scale(0.75) rotate(180deg)`;
+        fx.style.opacity = '0.2';
+      });
+      setTimeout(() => fx.remove(), 560);
+    }
+
+    /* =========================================================================
+       3. WEBAUDIO SYNTHESIZER (Original BGM & Crisp SFX)
+       ========================================================================= */
+    const SoundEngine = {
+      ctx: null,
+      bgmEnabled: true,
+      sfxEnabled: true,
+      bgmTimer: null,
+      step: 0,
+
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        if (this.bgmEnabled && !this.bgmTimer) {
+          this.startBGM();
+        }
+      },
+
+      tone(freq, dur = 0.14, type = 'triangle', vol = 0.085, delay = 0) {
+        if (!this.sfxEnabled || !this.ctx) return;
+        try {
+          const t = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(vol, t + 0.014);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + dur + 0.02);
+        } catch (_) {}
+      },
+
+      playDraw() { this.tone(540, 0.08, 'sine', 0.08); this.tone(720, 0.09, 'triangle', 0.07, 0.045); },
+      playSelect() { this.tone(460, 0.065, 'triangle', 0.07); },
+      playReveal() { this.tone(440, 0.11, 'triangle', 0.09); this.tone(659, 0.16, 'triangle', 0.1, 0.08); },
+      playSteal() { this.tone(330, 0.1, 'sawtooth', 0.065); this.tone(247, 0.14, 'sawtooth', 0.065, 0.07); },
+      playSwap() { this.tone(494, 0.09, 'sine', 0.08); this.tone(659, 0.09, 'sine', 0.08, 0.06); this.tone(523, 0.1, 'sine', 0.08, 0.12); },
+      playRelicAlert() {
+        this.tone(587, 0.14, 'triangle', 0.12);
+        this.tone(880, 0.14, 'triangle', 0.12, 0.11);
+        this.tone(1174, 0.3, 'sine', 0.13, 0.22);
+      },
+      playCurse() {
+        this.tone(196, 0.2, 'sawtooth', 0.085);
+        this.tone(146.8, 0.3, 'sawtooth', 0.085, 0.15);
+      },
+      playVictory() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.24, 'triangle', 0.11, i * 0.1));
+      },
+
+      startBGM() {
+        if (this.bgmTimer) clearInterval(this.bgmTimer);
+        const notes = [293.66, 349.23, 440.00, 523.25, 466.16, 440.00, 349.23, 329.63];
+        this.bgmTimer = setInterval(() => {
+          if (!this.bgmEnabled || !this.ctx || this.ctx.state !== 'running') return;
+          const f = notes[this.step % notes.length];
+          this.step++;
+          try {
+            const t = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f * 0.5, t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(0.02, t + 0.04);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.45);
+          } catch (_) {}
+        }, 500);
+      },
+
+      toggleBGM() { this.unlock(); this.bgmEnabled = !this.bgmEnabled; return this.bgmEnabled; },
+      toggleSFX() { this.unlock(); this.sfxEnabled = !this.sfxEnabled; if (this.sfxEnabled) this.playSelect(); return this.sfxEnabled; }
+    };
+
+    document.addEventListener('pointerdown', () => SoundEngine.unlock(), { once: true });
+
+    /* =========================================================================
+       4. AUTHORITATIVE GAME ENGINE, SESSION SAFETY & SECRET SANITIZER
+       ========================================================================= */
+    function shuffleArray(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function randomRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < 5; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    const App = {
+      mode: null, // 'SOLO' | 'ONLINE_HOST' | 'ONLINE_CLIENT'
+      myPlayerId: 'p0',
+      clientToken: '',
+      selectedCharId: 'VESPER',
+      botDifficulty: 'clever',
+      roomCode: '',
+      matchSeq: 0, // Cancels stale async resolution loops cleanly on leave/rematch!
+
+      peer: null,
+      hostConn: null,
+      clientConns: {},
+      lobbySeats: [],
+
+      hostState: null,
+      viewState: null,
+
+      selectedHandChipId: null,
+      pendingPromptResolver: null,
+      promptTimeoutTimer: null
+    };
+
+    (function initClientToken() {
+      try {
+        let tok = sessionStorage.getItem('veloria_client_tok');
+        if (!tok) {
+          tok = 'tok_' + Math.random().toString(36).slice(2, 10);
+          sessionStorage.setItem('veloria_client_tok', tok);
+        }
+        App.clientToken = tok;
+      } catch (_) {
+        App.clientToken = 'tok_' + Math.random().toString(36).slice(2, 10);
+      }
+    })();
+
+    function cancelPendingPromptTimer() {
+      if (App.promptTimeoutTimer) {
+        clearTimeout(App.promptTimeoutTimer);
+        App.promptTimeoutTimer = null;
+      }
+    }
+
+    function abortCurrentMatchLoops() {
+      App.matchSeq++;
+      cancelPendingPromptTimer();
+      if (App.pendingPromptResolver) {
+        App.pendingPromptResolver = null;
+      }
+    }
+
+    function buildDeckAndRegions() {
+      const allChips = [];
+      let uidCounter = 1;
+      Object.values(CHIP_TYPES).forEach(meta => {
+        for (let i = 0; i < meta.count; i++) {
+          allChips.push({ uid: 'c' + (uidCounter++), typeId: meta.typeId });
+        }
+      });
+
+      const regions = [[], [], []];
+      const targetSizes = [21, 21, 20];
+      shuffleArray(allChips).forEach(chip => {
+        const w = CHIP_TYPES[chip.typeId].regionWeight || [1, 1, 1];
+        const avail = [0, 1, 2].filter(r => regions[r].length < targetSizes[r]);
+        const totalW = avail.reduce((sum, r) => sum + w[r], 0);
+        let roll = Math.random() * totalW;
+        let chosen = avail[0];
+        for (const r of avail) {
+          roll -= w[r];
+          if (roll <= 0) { chosen = r; break; }
+        }
+        regions[chosen].push(chip);
+      });
+
+      return [shuffleArray(regions[0]), shuffleArray(regions[1]), shuffleArray(regions[2])];
+    }
+
+    function createInitialHostState(playersConfig, botDiff, seqId) {
+      const regions = buildDeckAndRegions();
+      const players = playersConfig.map((p, idx) => ({
+        id: p.playerId,
+        seatIndex: idx,
+        name: p.name,
+        charId: p.charId,
+        isBot: !!p.isBot,
+        connected: p.connected !== false,
+        hand: [],
+        playedChip: null,
+        abilityUsed: false,
+        priorityBoost: false,
+        shieldedThisRound: false,
+        permanentChip: null,
+        reactionText: ''
+      }));
+
+      return {
+        seqId,
+        round: 1,
+        phase: 'DRAW',
+        sealIndex: Math.floor(Math.random() * players.length),
+        finalRoundTriggered: false,
+        finalRoundReason: '',
+        regions,
+        trash: [],
+        players,
+        logs: ['✨ เปิดตลาดมืดเวโลเรีย! ทุกคนแตะเลือกเขตตลาดเพื่อจั่วเหรียญลับให้ครบ 4 เหรียญ'],
+        latestBanner: 'เฟส 1: เลือกเขตตลาดมืดเพื่อจั่วเหรียญลับเข้ามือให้ครบ 4 เหรียญ',
+        activeActorId: null,
+        botDifficulty: botDiff || 'clever',
+        suspectedArtifactHolders: {},
+        pendingHumanPrompt: null,
+        abilityResolvingBusy: false,
+        privateWhispers: {},
+        endgameResult: null,
+        stats: { steals: 0, swaps: 0, abilitiesUsed: 0, oracleAlerts: 0 }
+      };
+    }
+
+    function checkRegionDepletionTrigger(st) {
+      if (st.finalRoundTriggered) return;
+      const emptyCount = st.regions.filter(r => r.length === 0).length;
+      const threshold = st.players.length >= 6 ? 2 : 1;
+      if (emptyCount >= threshold) {
+        st.finalRoundTriggered = true;
+        const emptyNames = st.regions
+          .map((r, idx) => (r.length === 0 ? REGIONS_META[idx].name : null))
+          .filter(Boolean)
+          .join(' และ ');
+        st.finalRoundReason = `${emptyNames} ตลาดวายเกลี้ยงแล้ว! รอบที่ ${st.round} นี้คือรอบตัดสินสุดท้าย!`;
+        addLog(st, `⚠️ สัญญาณรอบตัดสิน: ${st.finalRoundReason}`);
+      }
+    }
+
+    function addLog(st, text) {
+      st.logs.unshift(`[รอบ ${st.round}] ${text}`);
+      if (st.logs.length > 60) st.logs.pop();
+      st.latestBanner = text;
+    }
+
+    function setReaction(st, playerId, text) {
+      const p = st.players.find(x => x.id === playerId);
+      if (p) p.reactionText = text;
+    }
+
+    function pushPrivateWhisper(st, playerId, title, html) {
+      if (!st.privateWhispers[playerId]) st.privateWhispers[playerId] = [];
+      st.privateWhispers[playerId].push({
+        id: 'w_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title,
+        html
+      });
+    }
+
+    function buildSanitizedViewForPlayer(st, viewerId) {
+      const isGameOver = st.phase === 'GAME_OVER';
+      return {
+        round: st.round,
+        phase: st.phase,
+        sealIndex: st.sealIndex,
+        finalRoundTriggered: st.finalRoundTriggered,
+        finalRoundReason: st.finalRoundReason,
+        regions: st.regions.map((pile, idx) => ({
+          id: idx,
+          name: REGIONS_META[idx].name,
+          subtitle: REGIONS_META[idx].subtitle,
+          count: pile.length
+        })),
+        trash: st.trash.map(c => ({ uid: c.uid, typeId: c.typeId })),
+        logs: st.logs.slice(0, 35),
+        latestBanner: st.latestBanner,
+        activeActorId: st.activeActorId,
+        abilityResolvingBusy: !!st.abilityResolvingBusy,
+        stats: { ...st.stats },
+        endgameResult: isGameOver ? st.endgameResult : null,
+        pendingPrompt: (st.pendingHumanPrompt && st.pendingHumanPrompt.playerId === viewerId)
+          ? {
+              promptId: st.pendingHumanPrompt.promptId,
+              title: st.pendingHumanPrompt.title,
+              subtitle: st.pendingHumanPrompt.subtitle,
+              options: st.pendingHumanPrompt.options
+            }
+          : null,
+        myWhispers: (st.privateWhispers[viewerId] || []).slice(),
+        players: st.players.map(p => {
+          const isMe = p.id === viewerId;
+          let visiblePlayed = null;
+          if (p.playedChip) {
+            visiblePlayed = (p.playedChip.revealed || isMe || isGameOver)
+              ? { revealed: !!p.playedChip.revealed, typeId: p.playedChip.typeId, isForcedPass: !!p.playedChip.isForcedPass }
+              : { revealed: false, typeId: null, isForcedPass: false };
+          }
+          return {
+            id: p.id,
+            seatIndex: p.seatIndex,
+            name: p.name,
+            charId: p.charId,
+            isBot: p.isBot,
+            connected: p.connected,
+            handCount: p.hand.length,
+            myHand: (isMe || isGameOver) ? p.hand.map(c => ({ uid: c.uid, typeId: c.typeId })) : null,
+            playedChip: visiblePlayed,
+            abilityUsed: p.abilityUsed,
+            priorityBoost: p.priorityBoost,
+            shieldedThisRound: p.shieldedThisRound,
+            hasPermanentGuard: !!p.permanentChip,
+            reactionText: p.reactionText
+          };
+        })
+      };
+    }
+
+    /* =========================================================================
+       5. STRATEGIC AI ENGINE (Zero Hidden-State Cheating)
+       ========================================================================= */
+    function decideBotRegionDraw(botView, difficulty) {
+      const nonEmpty = botView.regions.filter(r => r.count > 0);
+      if (nonEmpty.length === 0) return -1;
+
+      const me = botView.players.find(p => p.id === botView.viewerId);
+      const myHand = me ? (me.myHand || []) : [];
+      const holdsSundial = myHand.some(c => c.typeId === 'HEART_SUNDIAL');
+      const holdsCurse = myHand.some(c => c.typeId === 'VOID_SHARD');
+
+      if (difficulty === 'casual') {
+        return nonEmpty[Math.floor(Math.random() * nonEmpty.length)].id;
+      }
+      if (holdsSundial && !holdsCurse) {
+        return nonEmpty.slice().sort((a, b) => a.count - b.count)[0].id;
+      }
+      const safeRegions = nonEmpty.filter(r => r.count > 2);
+      const pool = safeRegions.length > 0 ? safeRegions : nonEmpty;
+
+      if (difficulty === 'master') {
+        const trashedThieves = botView.trash.filter(c => CHIP_TYPES[c.typeId].category === 'THIEF').length;
+        if (!holdsSundial && trashedThieves < 12) {
+          const docks = pool.find(r => r.id === 1);
+          if (docks && Math.random() < 0.6) return docks.id;
+        }
+        const spire = pool.find(r => r.id === 2);
+        if (spire && Math.random() < 0.55) return spire.id;
+      }
+      return pool[Math.floor(Math.random() * pool.length)].id;
+    }
+
+    function decideBotAbilityAndPlay(botView, difficulty, suspectedMap) {
+      const me = botView.players.find(p => p.id === botView.viewerId);
+      if (!me || !me.myHand) return { useAbility: false, chipUid: null };
+
+      const hand = me.myHand;
+      const holdsSundial = hand.some(c => c.typeId === 'HEART_SUNDIAL');
+      const holdsCurse = hand.some(c => c.typeId === 'VOID_SHARD');
+      const playable = hand.filter(c => CHIP_TYPES[c.typeId].playable);
+
+      let useAbility = false;
+      if (!me.abilityUsed) {
+        if (me.charId === 'AURORA' && holdsSundial && !holdsCurse) useAbility = true;
+        else if (me.charId === 'NOX' && holdsCurse) useAbility = true;
+        else if (me.charId === 'BASIL' && !holdsSundial && botView.round >= 2) useAbility = true;
+        else if (me.charId === 'ZAFIRA' && holdsSundial && !holdsCurse) useAbility = true;
+        else if (difficulty !== 'casual' && Math.random() < 0.3 && botView.round >= 2) useAbility = true;
+      }
+
+      if (playable.length === 0) return { useAbility, chipUid: null };
+      if (difficulty === 'casual') {
+        return { useAbility, chipUid: playable[Math.floor(Math.random() * playable.length)].uid };
+      }
+
+      const scored = playable.map(c => {
+        let score = Math.random() * 12;
+        const t = c.typeId;
+        if (holdsSundial && !holdsCurse) {
+          if (t === 'IRON_WARDEN') score += 62;
+          if (t === 'ALCHEMIST_TINKER' || t === 'ORACLE_BELL') score += 34;
+          if (t === 'WIND_CIRCLE') score -= 40;
+        } else if (holdsCurse) {
+          if (t === 'MIRROR_SWAPER' || t === 'SMUGGLER_BROKER' || t === 'ALCHEMIST_TINKER') score += 65;
+        } else {
+          const anySuspect = Object.values(suspectedMap || {}).some(v => v > 0);
+          if (anySuspect && (t === 'PHANTOM_PICKPOCKET' || t === 'SMUGGLER_BROKER' || t === 'MIRROR_SWAPER')) score += 48;
+          if (t === 'SHADOW_RAIDER' || t === 'ORACLE_BELL' || t === 'WHISPER_SEER') score += 32;
+        }
+        return { uid: c.uid, score };
+      });
+
+      scored.sort((a, b) => b.score - a.score);
+      return { useAbility, chipUid: scored[0].uid };
+    }
+
+    function decideBotPromptOption(botView, prompt, suspectedMap, difficulty) {
+      const opts = prompt.options || [];
+      if (opts.length === 0) return null;
+      if (difficulty === 'casual') return opts[Math.floor(Math.random() * opts.length)].value;
+
+      const me = botView.players.find(p => p.id === botView.viewerId);
+      const myHand = (me && me.myHand) ? me.myHand : [];
+      const holdsSundial = myHand.some(c => c.typeId === 'HEART_SUNDIAL');
+      const holdsCurse = myHand.some(c => c.typeId === 'VOID_SHARD');
+
+      const chipGiveOpts = opts.filter(o => String(o.value).startsWith('chip:'));
+      if (chipGiveOpts.length > 0) {
+        const curseOpt = chipGiveOpts.find(o => o.metaType === 'VOID_SHARD');
+        if (curseOpt) return curseOpt.value;
+        const nonSundial = chipGiveOpts.filter(o => o.metaType !== 'HEART_SUNDIAL');
+        if (nonSundial.length > 0) {
+          const decoy = nonSundial.find(o => o.metaType === 'FOOLS_PRISM');
+          if (decoy && Math.random() < 0.45) return decoy.value;
+          return nonSundial[Math.floor(Math.random() * nonSundial.length)].value;
+        }
+      }
+
+      const playerOpts = opts.filter(o => String(o.value).startsWith('player:'));
+      if (playerOpts.length > 0) {
+        let best = playerOpts[0];
+        let bestScore = -999;
+        playerOpts.forEach(o => {
+          const pid = o.value.split(':')[1];
+          const pObj = botView.players.find(x => x.id === pid);
+          const sc = (suspectedMap[pid] || 0) * 25 + (pObj ? pObj.handCount * 5 : 0) + Math.random() * 8;
+          if (sc > bestScore) { bestScore = sc; best = o; }
+        });
+        return best.value;
+      }
+
+      const regionOpts = opts.filter(o => String(o.value).startsWith('region:'));
+      if (regionOpts.length > 0) {
+        const sorted = regionOpts.slice().sort((a, b) =>
+          (holdsSundial && !holdsCurse) ? ((a.count || 99) - (b.count || 99)) : ((b.count || 0) - (a.count || 0))
+        );
+        return sorted[0].value;
+      }
+
+      return opts[Math.floor(Math.random() * opts.length)].value;
+    }
+
+    /* =========================================================================
+       6. HOST STATE MACHINE & DISCONNECT-SAFE PROMPT HANDLING
+       ========================================================================= */
+    function isStaleSession(st) {
+      return !st || App.hostState !== st || st.seqId !== App.matchSeq;
+    }
+
+    function broadcastAndRender() {
+      const st = App.hostState;
+      if (!st) return;
+
+      App.viewState = buildSanitizedViewForPlayer(st, App.myPlayerId);
+      renderFromViewState();
+
+      if (App.mode === 'ONLINE_HOST') {
+        Object.entries(App.clientConns).forEach(([pid, conn]) => {
+          if (conn && conn.open) {
+            try {
+              conn.send({
+                type: 'STATE_SYNC',
+                view: buildSanitizedViewForPlayer(st, pid),
+                roomCode: App.roomCode
+              });
+            } catch (_) {}
+          }
+        });
+      }
+    }
+
+    function totalRemainingRegionChips(st) {
+      return st.regions[0].length + st.regions[1].length + st.regions[2].length;
+    }
+
+    function drawOneChipFromRegion(st, player, regionIdx) {
+      const reg = st.regions[regionIdx];
+      if (!reg || reg.length === 0) return null;
+      const chip = reg.pop();
+      player.hand.push(chip);
+      checkRegionDepletionTrigger(st);
+      return chip;
+    }
+
+    function checkDrawPhaseCompletion(st) {
+      if (st.phase !== 'DRAW') return;
+      const anyChipsLeft = totalRemainingRegionChips(st) > 0;
+      const someoneNeedsDraw = st.players.some(p => p.hand.length < 4);
+      if (!anyChipsLeft || !someoneNeedsDraw) {
+        st.phase = 'PLAY';
+        st.players.forEach(p => {
+          p.playedChip = null;
+          p.reactionText = '';
+        });
+        addLog(st, '🃏 ครบมือทุกคนแล้ว! เฟส 2: เลือกเหรียญในมือ 1 ใบเพื่อหมอบสำแดงฤทธิ์พร้อมกัน');
+        broadcastAndRender();
+        scheduleBotActionsIfNeeded();
+      }
+    }
+
+    function resolvePendingHumanPromptWithValue(st, val) {
+      if (!st || !st.pendingHumanPrompt) return;
+      cancelPendingPromptTimer();
+      const cb = App.pendingPromptResolver;
+      st.pendingHumanPrompt = null;
+      App.pendingPromptResolver = null;
+      broadcastAndRender();
+      if (cb) cb(val);
+    }
+
+    function handleAuthoritativeAction(playerId, action) {
+      const st = App.hostState;
+      if (!st || !action) return;
+      const player = st.players.find(p => p.id === playerId);
+      if (!player) return;
+
+      if (action.type === 'ACK_WHISPER') {
+        if (st.privateWhispers[playerId]) {
+          st.privateWhispers[playerId] = st.privateWhispers[playerId].filter(w => w.id !== action.whisperId);
+          broadcastAndRender();
+        }
+        return;
+      }
+
+      if (action.type === 'DRAW_FROM_REGION' && st.phase === 'DRAW') {
+        if (player.hand.length >= 4) return;
+        const rIdx = Number(action.regionId);
+        if (rIdx < 0 || rIdx > 2 || st.regions[rIdx].length === 0) return;
+
+        // Visual FX on local screen
+        const regEl = document.querySelector(`[data-region="${rIdx}"]`);
+        const destEl = playerId === App.myPlayerId
+          ? document.getElementById('my-hand-scroll')
+          : document.querySelector(`[data-opp-id="${playerId}"]`);
+        spawnFlyingChipFX(regEl, destEl, '🪙');
+
+        drawOneChipFromRegion(st, player, rIdx);
+        SoundEngine.playDraw();
+        checkDrawPhaseCompletion(st);
+        broadcastAndRender();
+        scheduleBotActionsIfNeeded();
+        return;
+      }
+
+      if (action.type === 'ACTIVATE_ABILITY' && st.phase === 'PLAY') {
+        if (player.abilityUsed || st.pendingHumanPrompt || st.abilityResolvingBusy || player.playedChip) return;
+        executeCharacterAbility(st, player);
+        return;
+      }
+
+      if (action.type === 'SELECT_PLAY_CHIP' && st.phase === 'PLAY') {
+        if (player.playedChip || st.abilityResolvingBusy || st.pendingHumanPrompt) return;
+        const playableInHand = player.hand.filter(c => CHIP_TYPES[c.typeId].playable);
+        if (playableInHand.length === 0) {
+          player.playedChip = { uid: 'PASS', typeId: 'ALCHEMIST_TINKER', revealed: false, isForcedPass: true };
+        } else {
+          const idx = player.hand.findIndex(c => c.uid === action.chipUid);
+          if (idx === -1) return;
+          const chip = player.hand[idx];
+          if (!CHIP_TYPES[chip.typeId].playable) return;
+          player.hand.splice(idx, 1);
+          player.playedChip = { uid: chip.uid, typeId: chip.typeId, revealed: false, isForcedPass: false };
+        }
+        setReaction(st, player.id, 'หมอบแล้ว! 👌');
+        SoundEngine.playSelect();
+        broadcastAndRender();
+
+        if (st.players.every(p => !!p.playedChip)) {
+          startRevealAndResolutionSequence(st);
+        } else {
+          scheduleBotActionsIfNeeded();
+        }
+        return;
+      }
+
+      if (action.type === 'PROMPT_RESPONSE' && st.pendingHumanPrompt) {
+        if (st.pendingHumanPrompt.playerId !== playerId) return;
+        if (st.pendingHumanPrompt.promptId !== action.promptId) return;
+        const valid = st.pendingHumanPrompt.options.some(o => o.value === action.value);
+        if (!valid) return;
+        resolvePendingHumanPromptWithValue(st, action.value);
+      }
+    }
+
+    function askPlayerChoice(st, player, title, subtitle, options) {
+      return new Promise(resolve => {
+        if (isStaleSession(st) || !options || options.length === 0) {
+          resolve(null);
+          return;
+        }
+        if (options.length === 1 && options[0].autoIfSingle) {
+          resolve(options[0].value);
+          return;
+        }
+        if (player.isBot || !player.connected) {
+          const botView = buildSanitizedViewForPlayer(st, player.id);
+          botView.viewerId = player.id;
+          setTimeout(() => {
+            if (isStaleSession(st)) { resolve(null); return; }
+            const val = decideBotPromptOption(botView, { title, subtitle, options }, st.suspectedArtifactHolders, st.botDifficulty);
+            resolve(val);
+          }, 260);
+          return;
+        }
+
+        const promptId = 'prm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        st.pendingHumanPrompt = { playerId: player.id, promptId, title, subtitle, options };
+        App.pendingPromptResolver = resolve;
+
+        // Online P2P anti-deadlock safety timeout (35s) if remote player freezes
+        cancelPendingPromptTimer();
+        if (App.mode === 'ONLINE_HOST' && player.id !== App.myPlayerId) {
+          App.promptTimeoutTimer = setTimeout(() => {
+            if (!isStaleSession(st) && st.pendingHumanPrompt && st.pendingHumanPrompt.promptId === promptId) {
+              const fallbackVal = options[0].value;
+              addLog(st, `⏱️ ${player.name} ตอบสนองช้า ระบบเลือกอัตโนมัติเพื่อไม่ให้เกมค้าง`);
+              resolvePendingHumanPromptWithValue(st, fallbackVal);
+            }
+          }, 35000);
+        }
+
+        broadcastAndRender();
+      });
+    }
+
+    /* =========================================================================
+       7. CHARACTER ACTIVE ABILITIES (All 8 Mascots)
+       ========================================================================= */
+    async function executeCharacterAbility(st, player) {
+      if (player.abilityUsed || st.abilityResolvingBusy || isStaleSession(st)) return;
+      st.abilityResolvingBusy = true;
+      broadcastAndRender();
+
+      try {
+        player.abilityUsed = true;
+        st.stats.abilitiesUsed++;
+        const ch = CHARACTERS.find(c => c.id === player.charId) || CHARACTERS[0];
+        addLog(st, `✨ ${player.name} ใช้ท่าไม้ตาย "${ch.abilityName}"!`);
+        setReaction(st, player.id, `✨ ${ch.abilityName}!`);
+        SoundEngine.playReveal();
+
+        const validTargets = st.players.filter(p => p.id !== player.id && !p.shieldedThisRound && !p.permanentChip && p.hand.length > 0);
+        const nonEmptyRegions = [0, 1, 2].filter(r => st.regions[r].length > 0);
+
+        switch (player.charId) {
+          case 'AURORA': {
+            player.shieldedThisRound = true;
+            addLog(st, `🛡️ ${player.name} กางม่านดาราคุ้มกันมือตลอดทั้งรอบนี้!`);
+            break;
+          }
+          case 'PIPPA': {
+            player.priorityBoost = true;
+            addLog(st, `⏱️ ${player.name} ไขลานเร่งเวลา! จะได้สำแดงฤทธิ์เหรียญเป็นคนแรกสุดในรอบนี้`);
+            break;
+          }
+          case 'BASIL': {
+            let locMsg = 'ไม่พบร่องรอย';
+            for (let r = 0; r < 3; r++) {
+              if (st.regions[r].some(c => c.typeId === 'HEART_SUNDIAL')) {
+                locMsg = `🧭 เข็มทิศชี้ไปที่เขตตลาด <strong>${REGIONS_META[r].name}</strong>! หัวใจสุริยันยังซ่อนอยู่ที่นั่น!`;
+              }
+            }
+            st.players.forEach(p => {
+              if (p.hand.some(c => c.typeId === 'HEART_SUNDIAL')) {
+                locMsg = `🧭 เข็มทิศชี้ตรงไปที่มือของ <strong>${escapeHtml(p.name)}</strong>! เขาถือหัวใจสุริยันอยู่!`;
+                if (player.isBot) st.suspectedArtifactHolders[p.id] = (st.suspectedArtifactHolders[p.id] || 0) + 4;
+              }
+            });
+            if (!player.isBot) {
+              pushPrivateWhisper(st, player.id, '🧭 เข็มทิศสุริยันชี้ตำแหน่งลับ!', `<p style="font-size:14px;">${locMsg}</p>`);
+            }
+            break;
+          }
+          case 'SYLVIA': {
+            const others = st.players.filter(p => p.id !== player.id && p.hand.length > 0);
+            if (others.length > 0) {
+              const pChoice = await askPlayerChoice(
+                st, player,
+                '👁️ ตาชั่งอ่านใจ: เลือกส่องดูมือคู่แข่งทั้งหมด 1 คน',
+                'คุณจะเห็นเหรียญทุกใบในมือเป้าหมายแบบลับเฉพาะคุณ',
+                others.map(p => ({ value: 'player:' + p.id, label: p.name, sub: `ถืออยู่ ${p.hand.length} เหรียญ`, autoIfSingle: true }))
+              );
+              if (isStaleSession(st)) return;
+              const target = st.players.find(p => 'player:' + p.id === pChoice);
+              if (target) {
+                if (player.isBot && target.hand.some(c => c.typeId === 'HEART_SUNDIAL')) {
+                  st.suspectedArtifactHolders[target.id] = (st.suspectedArtifactHolders[target.id] || 0) + 4;
+                }
+                if (!player.isBot) {
+                  const listHtml = target.hand.map(c => {
+                    const m = CHIP_TYPES[c.typeId];
+                    return `<div class="glossary-item">${renderChipIconSVG(c.typeId, 26)}<div><strong style="color:var(--gold-hi)">${m.name}</strong><div style="font-size:11.5px;color:var(--ink-sub)">${m.desc}</div></div></div>`;
+                  }).join('');
+                  pushPrivateWhisper(st, player.id, `👁️ มือทั้งหมดของ ${target.name}`, listHtml || '<p>มือว่างเปล่า</p>');
+                }
+              }
+            }
+            break;
+          }
+          case 'GROWL': {
+            if (validTargets.length > 0) {
+              const pChoice = await askPlayerChoice(
+                st, player,
+                '🪝 ตะขอเกี่ยวชะตา: เลือกฉกเหรียญ 1 ใบจากมือเป้าหมาย',
+                'สุ่มดึงเข้ามือคุณทันที',
+                validTargets.map(p => ({ value: 'player:' + p.id, label: p.name, sub: `ถืออยู่ ${p.hand.length} เหรียญ`, autoIfSingle: true }))
+              );
+              if (isStaleSession(st)) return;
+              const target = st.players.find(p => 'player:' + p.id === pChoice);
+              if (target && target.hand.length > 0) {
+                const stolen = target.hand.splice(Math.floor(Math.random() * target.hand.length), 1)[0];
+                player.hand.push(stolen);
+                st.stats.steals++;
+                SoundEngine.playSteal();
+                addLog(st, `🪝 ${player.name} เหวี่ยงตะขอฉกเหรียญ 1 ใบจากมือ ${target.name}!`);
+                setReaction(st, target.id, 'โดนฉก! 😱');
+              }
+            } else {
+              addLog(st, `🪝 ${player.name} เหวี่ยงตะขอเก้อ เพราะคนอื่นติดเกราะหรือมือว่าง`);
+            }
+            break;
+          }
+          case 'NOX': {
+            if (validTargets.length > 0 && player.hand.length > 0) {
+              const chipChoice = await askPlayerChoice(
+                st, player,
+                '🧪 ถ่ายเทมลทิน (1/2): เลือกเหรียญในมือที่จะยัดใส่คนอื่น',
+                'เหมาะสุดๆ สำหรับส่งต่อเศษเสี้ยวอเวจี!',
+                player.hand.map(c => ({ value: 'chip:' + c.uid, metaType: c.typeId, label: CHIP_TYPES[c.typeId].name, sub: CHIP_TYPES[c.typeId].categoryLabel }))
+              );
+              if (isStaleSession(st)) return;
+              const pChoice = await askPlayerChoice(
+                st, player,
+                '🧪 ถ่ายเทมลทิน (2/2): เลือกเหยื่อที่จะรับเหรียญไป',
+                'ระบบจะสุ่มดึงเหรียญในมือเขากลับมาให้คุณ 1 ใบ',
+                validTargets.map(p => ({ value: 'player:' + p.id, label: p.name, sub: `ถืออยู่ ${p.hand.length} เหรียญ`, autoIfSingle: true }))
+              );
+              if (isStaleSession(st)) return;
+              const cIdx = player.hand.findIndex(c => 'chip:' + c.uid === chipChoice);
+              const target = st.players.find(p => 'player:' + p.id === pChoice);
+              if (cIdx !== -1 && target && target.hand.length > 0) {
+                const given = player.hand.splice(cIdx, 1)[0];
+                const taken = target.hand.splice(Math.floor(Math.random() * target.hand.length), 1)[0];
+                target.hand.push(given);
+                player.hand.push(taken);
+                st.stats.swaps++;
+                SoundEngine.playSwap();
+                addLog(st, `🧪 ${player.name} แอบยัดเหรียญสลับกับ ${target.name} แบบเจ้าเล่ห์!`);
+                setReaction(st, target.id, 'ยัดอะไรมา?! 😵');
+              }
+            }
+            break;
+          }
+          case 'VESPER': {
+            if (player.hand.length > 0 && nonEmptyRegions.length > 0) {
+              const chipChoice = await askPlayerChoice(
+                st, player,
+                '🦊 สลับเงาพริบตา (1/2): เลือกเหรียญในมือ 1 ใบ',
+                'แอบนำเหรียญนี้ไปสลับกับเหรียญในเขตตลาด',
+                player.hand.map(c => ({ value: 'chip:' + c.uid, metaType: c.typeId, label: CHIP_TYPES[c.typeId].name, sub: CHIP_TYPES[c.typeId].categoryLabel }))
+              );
+              if (isStaleSession(st)) return;
+              const regChoice = await askPlayerChoice(
+                st, player,
+                '🦊 สลับเงาพริบตา (2/2): เลือกเขตตลาดที่จะสลับ',
+                'ไม่มีใครรู้ว่าคุณซ่อนเหรียญอะไรลงไป',
+                nonEmptyRegions.map(r => ({ value: 'region:' + r, count: st.regions[r].length, label: REGIONS_META[r].name, sub: `มี ${st.regions[r].length} เหรียญ`, autoIfSingle: true }))
+              );
+              if (isStaleSession(st)) return;
+              const cIdx = player.hand.findIndex(c => 'chip:' + c.uid === chipChoice);
+              const rIdx = Number(String(regChoice).split(':')[1]);
+              if (cIdx !== -1 && st.regions[rIdx] && st.regions[rIdx].length > 0) {
+                const outChip = player.hand.splice(cIdx, 1)[0];
+                const inChip = st.regions[rIdx].pop();
+                st.regions[rIdx].push(outChip);
+                st.regions[rIdx] = shuffleArray(st.regions[rIdx]);
+                player.hand.push(inChip);
+                SoundEngine.playSwap();
+                addLog(st, `🦊 ${player.name} สลับเหรียญในมือกับเขต${REGIONS_META[rIdx].name}ไร้ร่องรอย!`);
+              }
+            }
+            break;
+          }
+          case 'ZAFIRA': {
+            if (nonEmptyRegions.length > 0) {
+              const rDraw = await askPlayerChoice(
+                st, player,
+                '🌪️ พายุพัดสลับ (1/2): เลือกเขตตลาดเพื่อจั่วฟรี 2 เหรียญ',
+                'ระวัง! หากจั่วจนตลาดว่าง เกมจะเข้าสู่รอบตัดสินทันที',
+                nonEmptyRegions.map(r => ({ value: 'region:' + r, count: st.regions[r].length, label: REGIONS_META[r].name, sub: `เหลือ ${st.regions[r].length} เหรียญ`, autoIfSingle: true }))
+              );
+              if (isStaleSession(st)) return;
+              const rIdx = Number(String(rDraw).split(':')[1]);
+              for (let k = 0; k < 2; k++) {
+                if (st.regions[rIdx] && st.regions[rIdx].length > 0) drawOneChipFromRegion(st, player, rIdx);
+              }
+              if (player.hand.length > 1) {
+                const cBack = await askPlayerChoice(
+                  st, player,
+                  '🌪️ พายุพัดสลับ (2/2): เลือกซ่อนเหรียญ 1 ใบลงตลาด',
+                  'เลือกเหรียญที่จะนำกลับไปคละซ่อน',
+                  player.hand.map(c => ({ value: 'chip:' + c.uid, metaType: c.typeId, label: CHIP_TYPES[c.typeId].name, sub: CHIP_TYPES[c.typeId].categoryLabel }))
+                );
+                if (isStaleSession(st)) return;
+                const rPut = await askPlayerChoice(
+                  st, player,
+                  'เลือกเขตตลาดที่จะซ่อนเหรียญลงไป',
+                  'ระบบจะสลับคละกองเหรียญให้ใหม่',
+                  [0, 1, 2].map(r => ({ value: 'region:' + r, count: st.regions[r].length, label: REGIONS_META[r].name, sub: `มี ${st.regions[r].length} เหรียญ` }))
+                );
+                if (isStaleSession(st)) return;
+                const cIdx = player.hand.findIndex(c => 'chip:' + c.uid === cBack);
+                const putIdx = Number(String(rPut).split(':')[1]);
+                if (cIdx !== -1 && st.regions[putIdx]) {
+                  st.regions[putIdx].push(player.hand.splice(cIdx, 1)[0]);
+                  st.regions[putIdx] = shuffleArray(st.regions[putIdx]);
+                }
+              }
+              SoundEngine.playDraw();
+            }
+            break;
+          }
+        }
+      } finally {
+        if (!isStaleSession(st)) {
+          st.abilityResolvingBusy = false;
+          broadcastAndRender();
+          scheduleBotActionsIfNeeded();
+        }
+      }
+    }
+
+    /* =========================================================================
+       8. SEQUENTIAL REVEAL & RESOLUTION ENGINE (Cancellation-Safe)
+       ========================================================================= */
+    function getTurnOrderedPlayers(st) {
+      const n = st.players.length;
+      const normal = [];
+      for (let i = 0; i < n; i++) normal.push(st.players[(st.sealIndex + i) % n]);
+      return [...normal.filter(p => p.priorityBoost), ...normal.filter(p => !p.priorityBoost)];
+    }
+
+    function delayMs(ms) {
+      return new Promise(res => setTimeout(res, ms));
+    }
+
+    async function startRevealAndResolutionSequence(st) {
+      if (isStaleSession(st)) return;
+      st.phase = 'RESOLVING';
+      st.players.forEach(p => {
+        if (p.playedChip) p.playedChip.revealed = true;
+        p.reactionText = '';
+      });
+      SoundEngine.playReveal();
+      addLog(st, '🔔 หงายเหรียญพร้อมกันทั้งโต๊ะ! เริ่มสำแดงฤทธิ์ตามลำดับ...');
+      broadcastAndRender();
+      await delayMs(650);
+      if (isStaleSession(st)) return;
+
+      const order = getTurnOrderedPlayers(st);
+
+      // Phase 3: ON_REVEAL & ON_REVEAL_PERMANENT
+      for (const actor of order) {
+        if (isStaleSession(st)) return;
+        if (!actor.playedChip || actor.playedChip.isForcedPass) continue;
+        const meta = CHIP_TYPES[actor.playedChip.typeId];
+        if (meta.timing === 'ON_REVEAL' || meta.timing === 'ON_REVEAL_PERMANENT') {
+          st.activeActorId = actor.id;
+          broadcastAndRender();
+          await resolveSinglePlayedChip(st, actor);
+          if (isStaleSession(st)) return;
+          await delayMs(480);
+        }
+      }
+
+      // Phase 4: Standard RESOLVE chips
+      for (const actor of order) {
+        if (isStaleSession(st)) return;
+        if (!actor.playedChip || actor.playedChip.isForcedPass) continue;
+        const meta = CHIP_TYPES[actor.playedChip.typeId];
+        if (meta.timing === 'RESOLVE') {
+          st.activeActorId = actor.id;
+          broadcastAndRender();
+          await resolveSinglePlayedChip(st, actor);
+          if (isStaleSession(st)) return;
+          await delayMs(480);
+        }
+      }
+
+      if (isStaleSession(st)) return;
+      st.activeActorId = null;
+
+      if (st.finalRoundTriggered || totalRemainingRegionChips(st) === 0) {
+        concludeGameAndJudgeWinners(st);
+        return;
+      }
+
+      st.players.forEach(p => {
+        p.shieldedThisRound = false;
+        p.priorityBoost = false;
+        p.playedChip = null;
+        p.reactionText = '';
+        if (p.permanentChip) {
+          st.trash.push({ uid: p.permanentChip.uid, typeId: p.permanentChip.typeId });
+          p.permanentChip = null;
+        }
+      });
+
+      st.sealIndex = (st.sealIndex + 1) % st.players.length;
+      st.round += 1;
+      st.phase = 'DRAW';
+      addLog(st, `👑 ตราประทับเจ้าตลาดเลื่อนไปยัง ${st.players[st.sealIndex].name} — เริ่มรอบที่ ${st.round}!`);
+
+      checkDrawPhaseCompletion(st);
+      broadcastAndRender();
+      scheduleBotActionsIfNeeded();
+    }
+
+    async function resolveSinglePlayedChip(st, actor) {
+      if (isStaleSession(st) || !actor.playedChip) return;
+      const chip = actor.playedChip;
+      const nonEmptyRegions = () => [0, 1, 2].filter(r => st.regions[r].length > 0);
+      const stealableTargets = () => st.players.filter(p => p.id !== actor.id && !p.shieldedThisRound && !p.permanentChip && p.hand.length > 0);
+
+      switch (chip.typeId) {
+        case 'SHADOW_RAIDER': {
+          const hit = (Math.random() < 0.5) || (Math.random() < 0.5);
+          if (hit) {
+            const victims = st.players.filter(p =>
+              p.id !== actor.id && !p.shieldedThisRound && !p.permanentChip && p.playedChip && !p.playedChip.isForcedPass
+            );
+            if (victims.length > 0) {
+              const choice = await askPlayerChoice(
+                st, actor,
+                '⚡ จอมโจรสลับเงา: เสี่ยงทายออกหน้าสุริยัน! เลือกขโมยเหรียญที่เพิ่งหงาย',
+                'เหรียญนั้นเข้ามือคุณ และเจ้าของเดิมอดใช้ผลทันที!',
+                victims.map(v => ({
+                  value: 'player:' + v.id,
+                  label: `${v.name} (${CHIP_TYPES[v.playedChip.typeId].name})`,
+                  sub: CHIP_TYPES[v.playedChip.typeId].categoryLabel,
+                  autoIfSingle: true
+                }))
+              );
+              if (isStaleSession(st)) return;
+              const vic = victims.find(v => 'player:' + v.id === choice);
+              if (vic && vic.playedChip) {
+                const hijacked = { uid: vic.playedChip.uid, typeId: vic.playedChip.typeId };
+                vic.playedChip = null;
+                actor.hand.push(hijacked);
+                st.stats.steals++;
+                SoundEngine.playSteal();
+                addLog(st, `🗡️ ${actor.name} ฉกเหรียญ "${CHIP_TYPES[hijacked.typeId].name}" ของ ${vic.name} กลางอากาศ!`);
+                setReaction(st, vic.id, 'อดเล่นเลย! 😭');
+              }
+            } else {
+              addLog(st, `🗡️ ${actor.name} เสี่ยงทายผ่าน แต่ไม่มีเหรียญเป้าหมายให้ฉก`);
+            }
+          } else {
+            addLog(st, `💨 ${actor.name} เสี่ยงทายเหรียญจอมโจรสลับเงาพลาดทั้ง 2 เหรียญ!`);
+            setReaction(st, actor.id, 'วืด! 😅');
+          }
+          break;
+        }
+
+        case 'IRON_WARDEN': {
+          if (Math.random() < 0.68) {
+            actor.permanentChip = { uid: chip.uid, typeId: chip.typeId };
+            actor.playedChip = null;
+            SoundEngine.playReveal();
+            addLog(st, `🛡️ ${actor.name} ตั้งป้อมเกราะเหล็กสำเร็จ! ไม่มีใครแตะต้องมือได้ตลอดรอบนี้`);
+            setReaction(st, actor.id, '🛡️ กันเหนียว!');
+            broadcastAndRender();
+            return;
+          } else {
+            addLog(st, `💥 เกราะเหล็กของ ${actor.name} เสี่ยงทายพลาด แตกสลายลงสุสาน!`);
+            setReaction(st, actor.id, 'เกราะแตก! 😬');
+          }
+          break;
+        }
+
+        case 'ORACLE_BELL': {
+          let drewRelic = false;
+          for (let i = 0; i < 2; i++) {
+            const regs = nonEmptyRegions();
+            if (regs.length === 0) break;
+            const rVal = await askPlayerChoice(
+              st, actor,
+              `🔔 นักพยากรณ์ระฆังทอง (จั่วใบที่ ${i + 1}/2)`,
+              'เลือกเขตตลาดเพื่อจั่วเหรียญ',
+              regs.map(r => ({ value: 'region:' + r, count: st.regions[r].length, label: REGIONS_META[r].name, sub: `เหลือ ${st.regions[r].length} เหรียญ`, autoIfSingle: true }))
+            );
+            if (isStaleSession(st)) return;
+            const drawn = drawOneChipFromRegion(st, actor, Number(String(rVal).split(':')[1]));
+            if (drawn && CHIP_TYPES[drawn.typeId].isRelic) drewRelic = true;
+          }
+          if (drewRelic) {
+            st.stats.oracleAlerts++;
+            st.suspectedArtifactHolders[actor.id] = (st.suspectedArtifactHolders[actor.id] || 0) + 3;
+            SoundEngine.playRelicAlert();
+            addLog(st, `🔔 กังวานระฆังทอง! ${actor.name} จั่วพบ "ศิลาโบราณ" เข้ามือแล้ว! เป้าสายตาทั้งโต๊ะ!`);
+            setReaction(st, actor.id, '🔔 อุ๊ยตาย!!');
+          } else {
+            SoundEngine.playDraw();
+            addLog(st, `🔔 ${actor.name} จั่ว 2 เหรียญเงียบๆ ไร้เสียงระฆังศิลา`);
+          }
+          break;
+        }
+
+        case 'SMUGGLER_BROKER': {
+          const targets = stealableTargets();
+          const regs = nonEmptyRegions();
+          const modeOpts = [];
+          if (regs.length > 0) modeOpts.push({ value: 'mode:draw', label: '📦 จั่ว 2 เหรียญจากตลาด', sub: 'ค้นหาเหรียญใหม่จากกองกลาง' });
+          if (targets.length > 0) modeOpts.push({ value: 'mode:steal', label: '🧤 ขโมยสุ่ม 2 เหรียญจากคู่แข่ง', sub: 'ปล้นเหรียญจากมือ 1 คน' });
+
+          if (modeOpts.length > 0) {
+            const mChoice = await askPlayerChoice(st, actor, '💼 นายหน้าตลาดมืด: เลือกแผนปฏิบัติการ', 'หลังได้เหรียญแล้ว คุณจะได้ซ่อนคืน 1 ใบลงตลาด', modeOpts);
+            if (isStaleSession(st)) return;
+            if (mChoice === 'mode:steal' && targets.length > 0) {
+              const pChoice = await askPlayerChoice(
+                st, actor,
+                '💼 เลือกผู้เล่นที่จะปล้นสุ่มสูงสุด 2 เหรียญ',
+                'ดึงแบบสุ่มจากมือเป้าหมาย',
+                targets.map(p => ({ value: 'player:' + p.id, label: p.name, sub: `ถืออยู่ ${p.hand.length} เหรียญ`, autoIfSingle: true }))
+              );
+              if (isStaleSession(st)) return;
+              const vic = targets.find(p => 'player:' + p.id === pChoice);
+              if (vic) {
+                let taken = 0;
+                for (let k = 0; k < 2 && vic.hand.length > 0; k++) {
+                  actor.hand.push(vic.hand.splice(Math.floor(Math.random() * vic.hand.length), 1)[0]);
+                  taken++;
+                  st.stats.steals++;
+                }
+                SoundEngine.playSteal();
+                addLog(st, `💼 ${actor.name} ปล้นเหรียญ ${taken} ใบจากมือ ${vic.name}!`);
+                setReaction(st, vic.id, `โดนปล้น -${taken}! 😱`);
+                if (st.suspectedArtifactHolders[vic.id]) st.suspectedArtifactHolders[actor.id] = (st.suspectedArtifactHolders[actor.id] || 0) + 1;
+              }
+            } else {
+              for (let k = 0; k < 2; k++) {
+                const avail = nonEmptyRegions();
+                if (avail.length === 0) break;
+                const rChoice = await askPlayerChoice(
+                  st, actor,
+                  `💼 นายหน้าตลาดมืด: จั่วใบที่ ${k + 1}/2`,
+                  'เลือกเขตตลาด',
+                  avail.map(r => ({ value: 'region:' + r, count: st.regions[r].length, label: REGIONS_META[r].name, sub: `เหลือ ${st.regions[r].length} เหรียญ`, autoIfSingle: true }))
+                );
+                if (isStaleSession(st)) return;
+                drawOneChipFromRegion(st, actor, Number(String(rChoice).split(':')[1]));
+              }
+              SoundEngine.playDraw();
+            }
+
+            if (actor.hand.length > 0) {
+              const cRet = await askPlayerChoice(
+                st, actor,
+                '💼 นายหน้าตลาดมืด: เลือกเหรียญในมือ 1 ใบไปซ่อนลงตลาด',
+                'ใช้แอบซ่อนศิลาหรือระบายเหรียญที่ไม่ใช้',
+                actor.hand.map(c => ({ value: 'chip:' + c.uid, metaType: c.typeId, label: CHIP_TYPES[c.typeId].name, sub: CHIP_TYPES[c.typeId].categoryLabel }))
+              );
+              if (isStaleSession(st)) return;
+              const rRet = await askPlayerChoice(
+                st, actor,
+                'เลือกเขตตลาดที่จะนำเหรียญไปซ่อน',
+                'ระบบจะสลับคละในเขตนั้นทันที',
+                [0, 1, 2].map(r => ({ value: 'region:' + r, count: st.regions[r].length, label: REGIONS_META[r].name, sub: `มี ${st.regions[r].length} เหรียญ` }))
+              );
+              if (isStaleSession(st)) return;
+              const cIdx = actor.hand.findIndex(c => 'chip:' + c.uid === cRet);
+              const rIdx = Number(String(rRet).split(':')[1]);
+              if (cIdx !== -1 && st.regions[rIdx]) {
+                st.regions[rIdx].push(actor.hand.splice(cIdx, 1)[0]);
+                st.regions[rIdx] = shuffleArray(st.regions[rIdx]);
+                addLog(st, `💼 ${actor.name} แอบซ่อนเหรียญ 1 ใบลงเขต${REGIONS_META[rIdx].name}`);
+              }
+            }
+          }
+          break;
+        }
+
+        case 'PHANTOM_PICKPOCKET': {
+          for (let attempt = 0; attempt < 2; attempt++) {
+            if (attempt === 1 && actor.hand.length >= 5) break;
+            const targets = stealableTargets();
+            if (targets.length === 0) break;
+            const pChoice = await askPlayerChoice(
+              st, actor,
+              `🧤 จอมฉกไร้ร่องรอย (ฉกใบที่ ${attempt + 1})`,
+              'สุ่มขโมย 1 เหรียญจากมือเป้าหมาย',
+              targets.map(p => ({ value: 'player:' + p.id, label: p.name, sub: `ถืออยู่ ${p.hand.length} เหรียญ`, autoIfSingle: true }))
+            );
+            if (isStaleSession(st)) return;
+            const vic = targets.find(p => 'player:' + p.id === pChoice);
+            if (vic && vic.hand.length > 0) {
+              actor.hand.push(vic.hand.splice(Math.floor(Math.random() * vic.hand.length), 1)[0]);
+              st.stats.steals++;
+              SoundEngine.playSteal();
+              addLog(st, `🧤 ${actor.name} ล้วงฉกเหรียญ 1 ใบจากมือ ${vic.name}!`);
+              setReaction(st, vic.id, 'โดนล้วง! 😣');
+              if (st.suspectedArtifactHolders[vic.id]) st.suspectedArtifactHolders[actor.id] = (st.suspectedArtifactHolders[actor.id] || 0) + 1;
+            }
+          }
+          break;
+        }
+
+        case 'MIRROR_SWAPER': {
+          const targets = stealableTargets();
+          if (targets.length > 0 && actor.hand.length > 0) {
+            const cGive = await askPlayerChoice(
+              st, actor,
+              '🪞 นักมายากลกระจกสลับ: เลือกเหรียญในมือคุณที่จะส่งออก',
+              'เลือกยัดเศษเสี้ยวอเวจีให้คนอื่นได้!',
+              actor.hand.map(c => ({ value: 'chip:' + c.uid, metaType: c.typeId, label: CHIP_TYPES[c.typeId].name, sub: CHIP_TYPES[c.typeId].categoryLabel }))
+            );
+            if (isStaleSession(st)) return;
+            const pTarget = await askPlayerChoice(
+              st, actor,
+              '🪞 เลือกเป้าหมายที่จะสลับเหรียญด้วย',
+              'สุ่มดึงเหรียญในมือเขากลับมา 1 ใบ',
+              targets.map(p => ({ value: 'player:' + p.id, label: p.name, sub: `ถืออยู่ ${p.hand.length} เหรียญ`, autoIfSingle: true }))
+            );
+            if (isStaleSession(st)) return;
+            const cIdx = actor.hand.findIndex(c => 'chip:' + c.uid === cGive);
+            const vic = targets.find(p => 'player:' + p.id === pTarget);
+            if (cIdx !== -1 && vic && vic.hand.length > 0) {
+              const outgoing = actor.hand.splice(cIdx, 1)[0];
+              const incoming = vic.hand.splice(Math.floor(Math.random() * vic.hand.length), 1)[0];
+              vic.hand.push(outgoing);
+              actor.hand.push(incoming);
+              st.stats.swaps++;
+              SoundEngine.playSwap();
+              addLog(st, `🪞 ${actor.name} สลับเหรียญในกระจกเงากับ ${vic.name}!`);
+              setReaction(st, vic.id, 'สลับอะไรมา?! 🪞');
+            }
+          } else {
+            addLog(st, `🪞 ${actor.name} ร่ายกระจกสลับเก้อ เพราะไม่มีเป้าหมายว่าง`);
+          }
+          break;
+        }
+
+        case 'WHISPER_SEER': {
+          const others = st.players.filter(p => p.id !== actor.id && p.hand.length > 0);
+          if (others.length > 0) {
+            const pChoice = await askPlayerChoice(
+              st, actor,
+              '👁️ เนตรกระซิบส่องลับ: เลือกแอบส่องมือผู้เล่น 1 คน',
+              'สุ่มเปิดดู 2 เหรียญในมือเขาแบบรู้เฉพาะคุณ',
+              others.map(p => ({ value: 'player:' + p.id, label: p.name, sub: `ถืออยู่ ${p.hand.length} เหรียญ`, autoIfSingle: true }))
+            );
+            if (isStaleSession(st)) return;
+            const vic = others.find(p => 'player:' + p.id === pChoice);
+            if (vic) {
+              const sample = shuffleArray(vic.hand).slice(0, 2);
+              if (actor.isBot && sample.some(c => c.typeId === 'HEART_SUNDIAL')) {
+                st.suspectedArtifactHolders[vic.id] = (st.suspectedArtifactHolders[vic.id] || 0) + 3;
+              }
+              if (!actor.isBot) {
+                const html = sample.map(c => {
+                  const m = CHIP_TYPES[c.typeId];
+                  return `<div class="glossary-item">${renderChipIconSVG(c.typeId, 26)}<div><strong style="color:var(--gold-hi)">${m.name}</strong><div style="font-size:11.5px;color:var(--ink-sub)">${m.desc}</div></div></div>`;
+                }).join('');
+                pushPrivateWhisper(st, actor.id, `👁️ แอบส่องเห็นเหรียญของ ${vic.name}`, html);
+              }
+              addLog(st, `👁️ ${actor.name} แอบส่องความลับในมือของ ${vic.name}`);
+            }
+          }
+          const avail = nonEmptyRegions();
+          if (avail.length > 0) {
+            const rChoice = await askPlayerChoice(
+              st, actor,
+              '👁️ เนตรกระซิบส่องลับ: เลือกเขตจั่วเพิ่มฟรี 1 เหรียญ',
+              'เลือกเขตตลาดที่ต้องการ',
+              avail.map(r => ({ value: 'region:' + r, count: st.regions[r].length, label: REGIONS_META[r].name, sub: `เหลือ ${st.regions[r].length} เหรียญ`, autoIfSingle: true }))
+            );
+            if (isStaleSession(st)) return;
+            drawOneChipFromRegion(st, actor, Number(String(rChoice).split(':')[1]));
+            SoundEngine.playDraw();
+          }
+          break;
+        }
+
+        case 'WIND_CIRCLE': {
+          const dirChoice = await askPlayerChoice(
+            st, actor,
+            '🌪️ วงเวทพายุหมุน: เลือกทิศทางหมุนเวียนเหรียญทั้งโต๊ะ!',
+            'ทุกคนที่ไม่ติดเกราะจะสุ่มดึงเหรียญ 1 ใบจากคนข้างเคียงพร้อมกัน',
+            [
+              { value: 'dir:left', label: '⬅️ ดึงจากคนทางซ้ายมือ', sub: 'วนตามเข็มนาฬิกา' },
+              { value: 'dir:right', label: '➡️ ดึงจากคนทางขวามือ', sub: 'วนทวนเข็มนาฬิกา' }
+            ]
+          );
+          if (isStaleSession(st)) return;
+          const activeRing = st.players.filter(p => !p.shieldedThisRound && !p.permanentChip && p.hand.length > 0);
+          if (activeRing.length >= 2) {
+            const offset = dirChoice === 'dir:right' ? -1 : 1;
+            const picked = activeRing.map((p, idx) => {
+              const donor = activeRing[(idx + offset + activeRing.length) % activeRing.length];
+              return { receiver: p, donor, chipUid: donor.hand[Math.floor(Math.random() * donor.hand.length)].uid };
+            });
+            picked.forEach(item => {
+              const dIdx = item.donor.hand.findIndex(c => c.uid === item.chipUid);
+              if (dIdx !== -1) {
+                item.receiver.hand.push(item.donor.hand.splice(dIdx, 1)[0]);
+                st.stats.swaps++;
+              }
+            });
+            SoundEngine.playSwap();
+            addLog(st, `🌪️ พายุหมุนปั่นป่วน! ทุกคนสุ่มฉกเหรียญจากคนข้างเคียงพร้อมกัน!`);
+          } else {
+            addLog(st, `🌪️ พายุหมุนไร้ผลเพราะคนอื่นกางเกราะกันหมด`);
+          }
+          break;
+        }
+
+        case 'GUILD_INQUISITOR': {
+          const targets = stealableTargets();
+          if (targets.length > 0) {
+            const pChoice = await askPlayerChoice(
+              st, actor,
+              '⚖️ ผู้ตรวจการกิลด์: ชี้ผู้ต้องสงสัย 1 คน',
+              'บังคับทิ้งเหรียญสายโจรกรรม 1 ใบในมือเขา หากไม่มีคุณได้จั่วฟรี 1 ใบ',
+              targets.map(p => ({ value: 'player:' + p.id, label: p.name, sub: `ถืออยู่ ${p.hand.length} เหรียญ`, autoIfSingle: true }))
+            );
+            if (isStaleSession(st)) return;
+            const vic = targets.find(p => 'player:' + p.id === pChoice);
+            if (vic) {
+              const thiefIdx = vic.hand.findIndex(c => CHIP_TYPES[c.typeId].category === 'THIEF' && CHIP_TYPES[c.typeId].trashable);
+              if (thiefIdx !== -1) {
+                const trashed = vic.hand.splice(thiefIdx, 1)[0];
+                st.trash.push(trashed);
+                SoundEngine.playSteal();
+                addLog(st, `⚖️ ผู้ตรวจการริบ "${CHIP_TYPES[trashed.typeId].name}" จากมือ ${vic.name} ทิ้งลงสุสาน!`);
+                setReaction(st, vic.id, 'โดนริบของ! ⚖️');
+              } else {
+                const avail = nonEmptyRegions();
+                if (avail.length > 0) drawOneChipFromRegion(st, actor, avail[0]);
+                addLog(st, `⚖️ ${vic.name} บริสุทธิ์! ${actor.name} จึงได้จั่วชดเชยฟรี 1 เหรียญ`);
+              }
+            }
+          }
+          break;
+        }
+
+        case 'ALCHEMIST_TINKER': {
+          for (let k = 0; k < 2; k++) {
+            const avail = nonEmptyRegions();
+            if (avail.length === 0) break;
+            const rVal = await askPlayerChoice(
+              st, actor,
+              `⚙️ ช่างกลแปรธาตุ: เลือกเขตจั่วใบที่ ${k + 1}/2`,
+              'เลือกเขตตลาด',
+              avail.map(r => ({ value: 'region:' + r, count: st.regions[r].length, label: REGIONS_META[r].name, sub: `เหลือ ${st.regions[r].length} เหรียญ`, autoIfSingle: true }))
+            );
+            if (isStaleSession(st)) return;
+            drawOneChipFromRegion(st, actor, Number(String(rVal).split(':')[1]));
+          }
+          if (actor.hand.length > 0) {
+            const cVal = await askPlayerChoice(
+              st, actor,
+              '⚙️ ช่างกลแปรธาตุ: เลือกเหรียญในมือ 1 ใบซ่อนกลับลงตลาด',
+              'เลือกเหรียญที่จะนำไปคละซ่อน',
+              actor.hand.map(c => ({ value: 'chip:' + c.uid, metaType: c.typeId, label: CHIP_TYPES[c.typeId].name, sub: CHIP_TYPES[c.typeId].categoryLabel }))
+            );
+            if (isStaleSession(st)) return;
+            const rPut = await askPlayerChoice(
+              st, actor,
+              'เลือกเขตตลาดที่จะนำเหรียญไปซ่อน',
+              'ระบบจะคละเหรียญในเขตนั้นใหม่',
+              [0, 1, 2].map(r => ({ value: 'region:' + r, count: st.regions[r].length, label: REGIONS_META[r].name, sub: `มี ${st.regions[r].length} เหรียญ` }))
+            );
+            if (isStaleSession(st)) return;
+            const cIdx = actor.hand.findIndex(c => 'chip:' + c.uid === cVal);
+            const rIdx = Number(String(rPut).split(':')[1]);
+            if (cIdx !== -1 && st.regions[rIdx]) {
+              st.regions[rIdx].push(actor.hand.splice(cIdx, 1)[0]);
+              st.regions[rIdx] = shuffleArray(st.regions[rIdx]);
+              addLog(st, `⚙️ ${actor.name} จั่วแปรธาตุและแอบซ่อน 1 เหรียญลงเขต${REGIONS_META[rIdx].name}`);
+            }
+          }
+          SoundEngine.playDraw();
+          break;
+        }
+      }
+
+      if (!isStaleSession(st) && actor.playedChip) {
+        if (!actor.playedChip.isForcedPass && CHIP_TYPES[actor.playedChip.typeId].trashable) {
+          st.trash.push({ uid: actor.playedChip.uid, typeId: actor.playedChip.typeId });
+        }
+        actor.playedChip = null;
+        broadcastAndRender();
+      }
+    }
+
+    /* =========================================================================
+       9. VERIFIED ENDGAME JUDGEMENT & SMOOTH BOT SCHEDULER
+       ========================================================================= */
+    function concludeGameAndJudgeWinners(st) {
+      if (isStaleSession(st)) return;
+      st.phase = 'GAME_OVER';
+      const sundialHolder = st.players.find(p => p.hand.some(c => c.typeId === 'HEART_SUNDIAL'));
+      const cursedHolder = st.players.find(p => p.hand.some(c => c.typeId === 'VOID_SHARD'));
+
+      let outcomeType = 'NOBODY_WINS';
+      let headline = '🌑 ตลาดมืดล่มสลาย — ทุกคนพ่ายแพ้ร่วมกัน!';
+      let detail = 'ไม่มีใครค้นพบและถือครอง "หัวใจสุริยัน" ได้ทันก่อนตลาดวาย ศิลาแห่งผู้ปกครองยังคงจมอยู่ในความมืด!';
+      let winnerIds = [];
+      let cursedLoserId = cursedHolder ? cursedHolder.id : null;
+
+      if (sundialHolder && cursedHolder && sundialHolder.id === cursedHolder.id) {
+        outcomeType = 'TAINTED_SHARED_WIN';
+        winnerIds = st.players.filter(p => p.id !== sundialHolder.id).map(p => p.id);
+        headline = '🌘 ชัยชนะเปื้อนเงา! ผู้ถือสุริยันถูกคำสาปอเวจีกลืนกิน!';
+        detail = `${sundialHolder.name} ถือทั้ง "หัวใจสุริยัน" และ "เศษเสี้ยวอเวจี" พร้อมกัน จึงพ่ายแพ้ทันที และผู้เล่นคนอื่นทุกคนชนะร่วมกัน!`;
+        SoundEngine.playCurse();
+      } else if (sundialHolder) {
+        outcomeType = 'TRUE_RULER';
+        winnerIds = [sundialHolder.id];
+        headline = `☀️ ${sundialHolder.name} คว้าชัยชนะ ขึ้นครองเจ้าแห่งเวโลเรีย!`;
+        detail = `${sundialHolder.name} รักษา "หัวใจสุริยัน" ไว้ในมือจนจบรอบสุดท้ายได้สำเร็จ!` +
+          (cursedHolder ? ` (ส่วน ${cursedHolder.name} ถือเศษเสี้ยวอเวจี เป็นผู้พ่ายแพ้ต้องคำสาปประจำโต๊ะ!)` : '');
+        SoundEngine.playVictory();
+      } else {
+        if (cursedHolder) detail += ` และ ${cursedHolder.name} ยังโชคร้ายถือ "เศษเสี้ยวอเวจี" ปิดท้ายอีกด้วย!`;
+        SoundEngine.playCurse();
+      }
+
+      st.endgameResult = { outcomeType, headline, detail, winnerIds, cursedLoserId, roundsPlayed: st.round };
+      addLog(st, headline);
+      broadcastAndRender();
+    }
+
+    let botTickBusy = false;
+    function scheduleBotActionsIfNeeded() {
+      const st = App.hostState;
+      if (!st || botTickBusy) return;
+      if (st.phase !== 'DRAW' && st.phase !== 'PLAY') return;
+
+      botTickBusy = true;
+      setTimeout(() => {
+        botTickBusy = false;
+        const curr = App.hostState;
+        if (!curr || isStaleSession(curr)) return;
+
+        if (curr.phase === 'DRAW') {
+          const ordered = getTurnOrderedPlayers(curr);
+          const nextBot = ordered.find(p => (p.isBot || !p.connected) && p.hand.length < 4);
+          if (nextBot && totalRemainingRegionChips(curr) > 0) {
+            const bView = buildSanitizedViewForPlayer(curr, nextBot.id);
+            bView.viewerId = nextBot.id;
+            const rPick = decideBotRegionDraw(bView, curr.botDifficulty);
+            if (rPick !== -1) {
+              handleAuthoritativeAction(nextBot.id, { type: 'DRAW_FROM_REGION', regionId: rPick });
+              return;
+            }
+          }
+        } else if (curr.phase === 'PLAY' && !curr.pendingHumanPrompt && !curr.abilityResolvingBusy) {
+          const waitingBot = curr.players.find(p => (p.isBot || !p.connected) && !p.playedChip);
+          if (waitingBot) {
+            const bView = buildSanitizedViewForPlayer(curr, waitingBot.id);
+            bView.viewerId = waitingBot.id;
+            const decision = decideBotAbilityAndPlay(bView, curr.botDifficulty, curr.suspectedArtifactHolders);
+            if (decision.useAbility && !waitingBot.abilityUsed) {
+              handleAuthoritativeAction(waitingBot.id, { type: 'ACTIVATE_ABILITY' });
+              return;
+            }
+            handleAuthoritativeAction(waitingBot.id, { type: 'SELECT_PLAY_CHIP', chipUid: decision.chipUid });
+          }
+        }
+      }, 210);
+    }
+
+    /* =========================================================================
+       10. REAL ONLINE P2P MULTIPLAYER (Disconnect-Proof & Seamless Rejoin)
+       ========================================================================= */
+    const PEER_PREFIX = 'veloria-bazaar-v1-';
+
+    function setNetDiag(text, isError = false) {
+      const el = document.getElementById('online-net-diag');
+      if (el) {
+        el.textContent = 'สถานะเครือข่าย: ' + text;
+        el.style.color = isError ? '#ff8fa3' : '#33e2c4';
+        el.style.borderColor = isError ? 'rgba(255,79,109,0.45)' : 'rgba(51,226,196,0.28)';
+      }
+    }
+
+    function buildInviteUrl(code) {
+      try {
+        return `${window.location.href.split('?')[0]}?room=${code}`;
+      } catch (_) {
+        return `?room=${code}`;
+      }
+    }
+
+    function cleanupPeerConnections() {
+      abortCurrentMatchLoops();
+      if (App.hostConn) {
+        try { App.hostConn.close(); } catch (_) {}
+        App.hostConn = null;
+      }
+      Object.values(App.clientConns).forEach(c => {
+        try { c.close(); } catch (_) {}
+      });
+      App.clientConns = {};
+      if (App.peer) {
+        try { App.peer.destroy(); } catch (_) {}
+        App.peer = null;
+      }
+    }
+
+    function hostOnlineRoom() {
+      if (typeof Peer === 'undefined') {
+        setNetDiag('กำลังโหลดโมดูลเครือข่าย PeerJS กรุณารอสักครู่แล้วกดอีกครั้ง...', true);
+        return;
+      }
+      cleanupPeerConnections();
+      const nameInput = document.getElementById('online-player-name').value.trim() || 'เจ้าตลาดโฮสต์';
+      const code = randomRoomCode();
+      App.roomCode = code;
+      App.mode = 'ONLINE_HOST';
+      App.myPlayerId = 'p0';
+
+      setNetDiag(`กำลังเปิดห้องสัญญาณรหัส ${code}...`);
+
+      const peer = new Peer(PEER_PREFIX + code, {
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:global.stun.twilio.com:3478' }
+          ]
+        }
+      });
+      App.peer = peer;
+
+      peer.on('open', () => {
+        setNetDiag(`เปิดห้อง ${code} สำเร็จ! ส่งรหัสห้องหรือคัดลอกลิงก์เชิญให้เพื่อนเข้าได้ทันที (2–8 คน)`);
+        App.lobbySeats = [{
+          playerId: 'p0',
+          name: nameInput,
+          charId: App.selectedCharId,
+          isBot: false,
+          connected: true,
+          clientToken: App.clientToken
+        }];
+        updateLobbyUI();
+      });
+
+      peer.on('connection', conn => {
+        conn.on('data', msg => handleHostIncomingMessage(conn, msg));
+        conn.on('close', () => handleHostClientDisconnect(conn));
+        conn.on('error', () => handleHostClientDisconnect(conn));
+      });
+
+      peer.on('error', err => {
+        if (err && err.type === 'unavailable-id') {
+          hostOnlineRoom();
+        } else {
+          setNetDiag('สัญญาณเครือข่ายขัดข้อง: ' + (err.message || err.type || 'กรุณาลองใหม่'), true);
+        }
+      });
+    }
+
+    function handleHostIncomingMessage(conn, msg) {
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'JOIN_REQUEST') {
+        const cleanName = String(msg.name || 'นักเดินทาง').trim().slice(0, 18) || 'นักเดินทาง';
+        const tok = String(msg.clientToken || '');
+
+        let seat = App.lobbySeats.find(s => !s.isBot && (s.clientToken === tok || (s.name === cleanName && !s.connected)));
+
+        if (!seat) {
+          if (App.hostState && App.hostState.phase !== 'GAME_OVER') {
+            conn.send({ type: 'JOIN_REJECTED', reason: 'เกมกำลังดำเนินอยู่ (ใช้ชื่อเดิมหากต้องการเชื่อมต่อกลับที่นั่งเดิม)' });
+            return;
+          }
+          if (App.lobbySeats.length >= 8) {
+            conn.send({ type: 'JOIN_REJECTED', reason: 'ห้องเต็มครบ 8 ที่นั่งแล้ว' });
+            return;
+          }
+          const newId = 'p' + App.lobbySeats.length + '_' + Math.random().toString(36).slice(2, 5);
+          const usedChars = App.lobbySeats.map(s => s.charId);
+          const freeChar = CHARACTERS.find(c => !usedChars.includes(c.id)) || CHARACTERS[0];
+          seat = {
+            playerId: newId,
+            name: cleanName,
+            charId: CHARACTERS.some(c => c.id === msg.charId) ? msg.charId : freeChar.id,
+            isBot: false,
+            connected: true,
+            clientToken: tok
+          };
+          App.lobbySeats.push(seat);
+        } else {
+          seat.connected = true;
+          seat.clientToken = tok;
+          if (App.hostState) {
+            const gp = App.hostState.players.find(p => p.id === seat.playerId);
+            if (gp) {
+              gp.connected = true;
+              addLog(App.hostState, `🔌 ${gp.name} เชื่อมต่อกลับเข้าที่นั่งเดิมเรียบร้อย!`);
+            }
+          }
+        }
+
+        conn._veloriaPlayerId = seat.playerId;
+        App.clientConns[seat.playerId] = conn;
+
+        conn.send({
+          type: 'JOIN_ACCEPTED',
+          playerId: seat.playerId,
+          roomCode: App.roomCode,
+          seats: App.lobbySeats
+        });
+
+        broadcastLobbySeats();
+        if (App.hostState) broadcastAndRender();
+        return;
+      }
+
+      const pid = conn._veloriaPlayerId;
+      if (!pid) return;
+
+      if (msg.type === 'PICK_CHAR' && !App.hostState) {
+        const seat = App.lobbySeats.find(s => s.playerId === pid);
+        if (seat && CHARACTERS.some(c => c.id === msg.charId)) {
+          seat.charId = msg.charId;
+          broadcastLobbySeats();
+        }
+        return;
+      }
+
+      if (msg.type === 'GAME_ACTION' && App.hostState) {
+        handleAuthoritativeAction(pid, msg.action);
+      }
+    }
+
+    function handleHostClientDisconnect(conn) {
+      const pid = conn._veloriaPlayerId;
+      if (!pid) return;
+      const seat = App.lobbySeats.find(s => s.playerId === pid);
+      if (seat) seat.connected = false;
+      delete App.clientConns[pid];
+      broadcastLobbySeats();
+
+      const st = App.hostState;
+      if (st) {
+        const gp = st.players.find(p => p.id === pid);
+        if (gp) {
+          gp.connected = false;
+          addLog(st, `⚠️ สัญญาณของ ${gp.name} ขาดหาย (เก็บที่นั่งไว้ให้กลับเข้าใหม่ได้ และบอทช่วยตัดสินใจชั่วคราว)`);
+          // Critical Bug Fix: If engine was waiting on this disconnected player's modal prompt, auto-resolve immediately!
+          if (st.pendingHumanPrompt && st.pendingHumanPrompt.playerId === pid) {
+            const bView = buildSanitizedViewForPlayer(st, pid);
+            bView.viewerId = pid;
+            const autoVal = decideBotPromptOption(bView, st.pendingHumanPrompt, st.suspectedArtifactHolders, 'clever');
+            resolvePendingHumanPromptWithValue(st, autoVal);
+            return;
+          }
+          broadcastAndRender();
+          scheduleBotActionsIfNeeded();
+        }
+      }
+    }
+
+    function broadcastLobbySeats() {
+      updateLobbyUI();
+      Object.values(App.clientConns).forEach(conn => {
+        if (conn && conn.open) {
+          try { conn.send({ type: 'LOBBY_UPDATE', seats: App.lobbySeats, roomCode: App.roomCode }); } catch (_) {}
+        }
+      });
+    }
+
+    function joinOnlineRoom() {
+      if (typeof Peer === 'undefined') {
+        setNetDiag('กำลังโหลดโมดูลเครือข่าย PeerJS กรุณารอสักครู่แล้วกดอีกครั้ง...', true);
+        return;
+      }
+      const code = document.getElementById('online-join-code').value.trim().toUpperCase();
+      if (code.length !== 5) {
+        setNetDiag('กรุณากรอกรหัสห้องให้ครบ 5 ตัวอักษร', true);
+        return;
+      }
+      const nameInput = document.getElementById('online-player-name').value.trim() || 'จอมโจรพเนจร';
+      cleanupPeerConnections();
+
+      App.mode = 'ONLINE_CLIENT';
+      App.roomCode = code;
+      App.hostState = null;
+      setNetDiag(`กำลังค้นหาและเชื่อมต่อเข้าห้อง ${code}...`);
+
+      const peer = new Peer({
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:global.stun.twilio.com:3478' }
+          ]
+        }
+      });
+      App.peer = peer;
+
+      peer.on('open', () => {
+        const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+        App.hostConn = conn;
+
+        conn.on('open', () => {
+          setNetDiag(`พบห้อง ${code} แล้ว! กำลังยืนยันที่นั่ง...`);
+          conn.send({
+            type: 'JOIN_REQUEST',
+            name: nameInput,
+            charId: App.selectedCharId,
+            clientToken: App.clientToken
+          });
+        });
+
+        conn.on('data', msg => {
+          if (!msg || typeof msg !== 'object') return;
+          if (msg.type === 'JOIN_REJECTED') {
+            setNetDiag('เข้าห้องไม่ได้: ' + msg.reason, true);
+            return;
+          }
+          if (msg.type === 'JOIN_ACCEPTED') {
+            App.myPlayerId = msg.playerId;
+            App.roomCode = msg.roomCode;
+            App.lobbySeats = msg.seats || [];
+            setNetDiag(`เข้าห้อง ${App.roomCode} สำเร็จ! รอโฮสต์กดเริ่มเกมได้เลย`);
+            updateLobbyUI();
+          } else if (msg.type === 'LOBBY_UPDATE') {
+            App.lobbySeats = msg.seats || [];
+            updateLobbyUI();
+          } else if (msg.type === 'STATE_SYNC') {
+            App.viewState = msg.view;
+            App.roomCode = msg.roomCode || App.roomCode;
+            if (App.viewState && App.viewState.phase !== 'GAME_OVER') {
+              document.getElementById('modal-endgame').classList.remove('open');
+            }
+            showScreen('game');
+            renderFromViewState();
+          }
+        });
+
+        conn.on('close', () => {
+          setNetDiag(`สัญญาณกับโฮสต์ห้อง ${code} ขาดหาย — กด "เข้าร่วมห้อง" ซ้ำด้วยชื่อเดิมเพื่อกลับเข้าที่นั่งเดิมได้ทันที`, true);
+        });
+      });
+
+      peer.on('error', err => {
+        setNetDiag(`ไม่พบห้องรหัส ${code} หรือสัญญาณขัดข้อง (${err.type || 'Error'})`, true);
+      });
+    }
+
+    function dispatchPlayerAction(action) {
+      SoundEngine.unlock();
+      if (App.mode === 'SOLO' || App.mode === 'ONLINE_HOST') {
+        handleAuthoritativeAction(App.myPlayerId, action);
+      } else if (App.mode === 'ONLINE_CLIENT' && App.hostConn && App.hostConn.open) {
+        App.hostConn.send({ type: 'GAME_ACTION', action });
+      }
+    }
+
+    /* =========================================================================
+       11. UI RENDERING & MODERN ONE-VIEWPORT CONTROLLERS
+       ========================================================================= */
+    function showScreen(name) {
+      const map = { menu: 'screen-menu', solo: 'screen-solo-setup', online: 'screen-online-lobby', game: 'screen-game' };
+      Object.values(map).forEach(id => document.getElementById(id).classList.remove('active'));
+      document.getElementById(map[name]).classList.add('active');
+
+      const inGame = name === 'game';
+      document.getElementById('hud-round-pill').style.display = inGame ? 'inline-flex' : 'none';
+      document.getElementById('btn-trash-view').style.display = inGame ? 'inline-flex' : 'none';
+      document.getElementById('btn-home').style.display = name !== 'menu' ? 'inline-flex' : 'none';
+
+      const showRoom = (App.mode === 'ONLINE_HOST' || App.mode === 'ONLINE_CLIENT') && App.roomCode;
+      document.getElementById('hud-room-pill').style.display = showRoom ? 'inline-flex' : 'none';
+      if (showRoom) document.getElementById('hud-room-code').textContent = App.roomCode;
+    }
+
+    function renderCharacterSelectorGrid(containerId, onSelect) {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      box.innerHTML = CHARACTERS.map(ch => {
+        const sel = ch.id === App.selectedCharId ? 'selected' : '';
+        return `<div class="char-pick-card ${sel}" data-char="${ch.id}">
+          <div class="char-avatar-sm">${renderCharacterAvatarSVG(ch.id)}</div>
+          <div class="char-info-sm">
+            <div class="char-name-sm">${ch.name}</div>
+            <div class="char-role-sm">✨ ${ch.abilityName}</div>
+            <div class="char-desc-sm">${ch.abilityDesc}</div>
+          </div>
+        </div>`;
+      }).join('');
+
+      box.querySelectorAll('.char-pick-card').forEach(card => {
+        card.addEventListener('click', () => {
+          App.selectedCharId = card.dataset.char;
+          SoundEngine.playSelect();
+          renderCharacterSelectorGrid(containerId, onSelect);
+          if (onSelect) onSelect(App.selectedCharId);
+        });
+      });
+    }
+
+    function updateLobbyUI() {
+      document.getElementById('online-active-lobby').style.display = 'flex';
+      document.getElementById('lobby-room-code-text').textContent = App.roomCode;
+      document.getElementById('hud-room-pill').style.display = 'inline-flex';
+      document.getElementById('hud-room-code').textContent = App.roomCode;
+      document.getElementById('invite-link-input').value = buildInviteUrl(App.roomCode);
+
+      document.getElementById('lobby-seat-count').textContent = String(App.lobbySeats.length);
+      document.getElementById('lobby-seat-list').innerHTML = App.lobbySeats.map((s, i) => {
+        const ch = CHARACTERS.find(c => c.id === s.charId) || CHARACTERS[0];
+        const dotCls = s.connected ? 'status-dot' : 'status-dot offline';
+        return `<div class="seat-item">
+          <div style="width:36px;height:36px;border-radius:10px;overflow:hidden;border:1px solid var(--gold);flex-shrink:0;">
+            ${renderCharacterAvatarSVG(s.charId)}
+          </div>
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:800;font-size:12.5px;color:var(--gold-hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              <span class="${dotCls}"></span> ${i === 0 ? '👑 ' : ''}${escapeHtml(s.name)} ${s.isBot ? '(AI)' : ''}
+            </div>
+            <div style="font-size:10.5px;color:var(--ink-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ch.name}</div>
+          </div>
+        </div>`;
+      }).join('');
+
+      renderCharacterSelectorGrid('online-char-grid', charId => {
+        if (App.mode === 'ONLINE_HOST') {
+          const me = App.lobbySeats.find(s => s.playerId === App.myPlayerId);
+          if (me) me.charId = charId;
+          broadcastLobbySeats();
+        } else if (App.mode === 'ONLINE_CLIENT' && App.hostConn && App.hostConn.open) {
+          App.hostConn.send({ type: 'PICK_CHAR', charId });
+        }
+      });
+
+      const isHost = App.mode === 'ONLINE_HOST';
+      const btnBot = document.getElementById('btn-add-lobby-bot');
+      const btnStart = document.getElementById('btn-start-online-game');
+      btnBot.style.display = isHost ? 'inline-flex' : 'none';
+      btnStart.style.display = isHost ? 'inline-flex' : 'none';
+      btnBot.disabled = App.lobbySeats.length >= 8;
+      btnStart.disabled = App.lobbySeats.length < 2;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function renderFromViewState() {
+      const v = App.viewState;
+      if (!v) return;
+
+      const roundPill = document.getElementById('hud-round-pill');
+      const roundText = document.getElementById('hud-round-text');
+      if (v.finalRoundTriggered) {
+        roundPill.classList.add('danger');
+        roundText.textContent = `🔥 รอบตัดสินสุดท้าย (${v.round})`;
+      } else {
+        roundPill.classList.remove('danger');
+        roundText.textContent = `รอบที่ ${v.round}`;
+      }
+      document.getElementById('hud-trash-count').textContent = String(v.trash.length);
+
+      const me = v.players.find(p => p.id === App.myPlayerId) || v.players[0];
+      const opponents = v.players.filter(p => p.id !== me.id);
+
+      // 1. Opponents Row
+      document.getElementById('opponents-strip').innerHTML = opponents.map(opp => {
+        const ch = CHARACTERS.find(c => c.id === opp.charId) || CHARACTERS[0];
+        const isSeal = v.players[v.sealIndex] && v.players[v.sealIndex].id === opp.id;
+        const isActor = v.activeActorId === opp.id;
+        const shielded = opp.shieldedThisRound || opp.hasPermanentGuard;
+
+        const pipsCount = Math.min(7, opp.handCount);
+        let pipsHtml = '';
+        for (let i = 0; i < pipsCount; i++) pipsHtml += `<span class="mini-pip"></span>`;
+        if (opp.handCount > 7) pipsHtml += `<span style="font-size:10px;color:var(--gold-hi);">+${opp.handCount - 7}</span>`;
+
+        let slotHtml = `<span class="played-slot-badge">ในมือ ${opp.handCount} ใบ</span>`;
+        if (opp.playedChip) {
+          if (opp.playedChip.revealed && opp.playedChip.typeId) {
+            slotHtml = `<span class="played-slot-badge revealed">${opp.playedChip.isForcedPass ? 'หมอบผ่าน' : CHIP_TYPES[opp.playedChip.typeId].name}</span>`;
+          } else {
+            slotHtml = `<span class="played-slot-badge ready-hidden">✔ หมอบพร้อม</span>`;
+          }
+        }
+
+        return `<div class="opp-card ${isActor ? 'active-actor' : ''} ${shielded ? 'shielded' : ''}" data-opp-id="${opp.id}">
+          ${opp.reactionText ? `<div class="reaction-bubble">${escapeHtml(opp.reactionText)}</div>` : ''}
+          <div class="opp-top">
+            <div class="opp-avatar">${renderCharacterAvatarSVG(opp.charId)}</div>
+            <div class="opp-meta">
+              <div class="opp-name">
+                ${!opp.connected && !opp.isBot ? '🔌 ' : ''}${isSeal ? '👑 ' : ''}${shielded ? '🛡️ ' : ''}${escapeHtml(opp.name)}
+              </div>
+              <div class="opp-char">${ch.name}</div>
+            </div>
+          </div>
+          <div class="opp-chips-row">
+            <div class="mini-hand-pips">${pipsHtml}</div>
+            ${slotHtml}
+          </div>
+        </div>`;
+      }).join('');
+
+      // 2. Stepper & Clear Action Instruction
+      document.getElementById('pstep-draw').classList.toggle('current', v.phase === 'DRAW');
+      document.getElementById('pstep-play').classList.toggle('current', v.phase === 'PLAY');
+      document.getElementById('pstep-resolve').classList.toggle('current', v.phase === 'RESOLVING' || v.phase === 'GAME_OVER');
+
+      const instEl = document.getElementById('phase-instruction-text');
+      if (v.phase === 'DRAW') {
+        instEl.textContent = me.handCount < 4
+          ? `👉 แตะเลือกเขตตลาดด้านล่างเพื่อจั่วเหรียญเข้ามือ (ขาดอีก ${4 - me.handCount} เหรียญ)`
+          : '⏳ มือครบ 4 เหรียญแล้ว รอผู้เล่นอื่นจั่วสักครู่...';
+      } else if (v.phase === 'PLAY') {
+        instEl.textContent = me.playedChip
+          ? '✔ หมอบเหรียญเรียบร้อย! กำลังรอเพื่อนร่วมโต๊ะ...'
+          : '👉 แตะเลือกเหรียญในมือ 1 ใบ แล้วกด "ยืนยันหมอบเหรียญ" (แตะซ้ำที่ใบเดิมเพื่อยืนยันด่วนได้!)';
+      } else if (v.phase === 'RESOLVING') {
+        const actorObj = v.players.find(p => p.id === v.activeActorId);
+        instEl.textContent = actorObj
+          ? `🎬 กำลังสำแดงฤทธิ์เหรียญของ "${actorObj.name}"...`
+          : (v.finalRoundTriggered ? v.finalRoundReason : '🔔 กำลังหงายเหรียญพร้อมกันทั้งโต๊ะ...');
+      } else {
+        instEl.textContent = v.endgameResult ? v.endgameResult.headline : 'จบเกม!';
+      }
+
+      // 3. Three Regions with Mascot Shopkeepers
+      const canDrawNow = v.phase === 'DRAW' && me.handCount < 4;
+      const regGrid = document.getElementById('regions-grid');
+      regGrid.innerHTML = v.regions.map(r => {
+        const clickable = canDrawNow && r.count > 0;
+        return `<div class="region-card r-${r.id} ${clickable ? 'selectable' : ''} ${r.count === 0 ? 'depleted' : ''}" data-region="${r.id}">
+          <div class="region-head">
+            <div>
+              <div class="region-title">${r.name}</div>
+              <div class="region-flavor">${r.subtitle}</div>
+            </div>
+            <div class="region-count-orb" title="เหรียญคงเหลือในเขตนี้">${r.count}</div>
+          </div>
+          <div class="region-visual-pile">
+            ${renderRegionMascotPileSVG(r.id, r.count)}
+          </div>
+          <div class="region-foot">
+            <button type="button" class="region-pick-btn" ${clickable ? '' : 'disabled'}>
+              ${r.count === 0 ? '❌ เหรียญหมดเขตแล้ว' : (clickable ? '✨ แตะล้วง 1 เหรียญ' : `เหลือ ${r.count} เหรียญ`)}
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+
+      regGrid.querySelectorAll('[data-region]').forEach(card => {
+        card.addEventListener('click', () => {
+          const rId = Number(card.dataset.region);
+          if (v.phase === 'DRAW' && me.handCount < 4 && v.regions[rId].count > 0) {
+            dispatchPlayerAction({ type: 'DRAW_FROM_REGION', regionId: rId });
+          }
+        });
+      });
+
+      document.getElementById('live-feed-text').textContent = v.latestBanner || '';
+
+      // 4. Bottom Player Dock
+      const myCh = CHARACTERS.find(c => c.id === me.charId) || CHARACTERS[0];
+      document.getElementById('my-avatar-box').innerHTML = renderCharacterAvatarSVG(me.charId);
+      document.getElementById('my-player-name').textContent = me.name;
+      const amSeal = v.players[v.sealIndex] && v.players[v.sealIndex].id === me.id;
+      document.getElementById('my-seal-badge').style.display = amSeal ? 'inline-flex' : 'none';
+      document.getElementById('my-shield-badge').style.display = (me.shieldedThisRound || me.hasPermanentGuard) ? 'inline-flex' : 'none';
+      document.getElementById('my-ability-line').textContent = `✨ ${myCh.abilityName}: ${myCh.abilityDesc}`;
+
+      const btnAbility = document.getElementById('btn-use-ability');
+      btnAbility.textContent = me.abilityUsed ? 'ใช้ท่าไม้ตายแล้ว' : `✨ ${myCh.abilityName}`;
+      btnAbility.disabled = me.abilityUsed || v.phase !== 'PLAY' || !!me.playedChip || v.abilityResolvingBusy;
+
+      const myHand = me.myHand || [];
+      if (App.selectedHandChipId && !myHand.some(c => c.uid === App.selectedHandChipId)) {
+        App.selectedHandChipId = null;
+      }
+
+      const playableCount = myHand.filter(c => CHIP_TYPES[c.typeId].playable).length;
+      const btnConfirm = document.getElementById('btn-confirm-play');
+      if (v.phase === 'PLAY' && !me.playedChip) {
+        btnConfirm.style.display = 'inline-flex';
+        if (playableCount === 0) {
+          btnConfirm.textContent = 'หมอบผ่าน (ถือแต่ศิลา)';
+          btnConfirm.disabled = v.abilityResolvingBusy;
+        } else {
+          btnConfirm.textContent = App.selectedHandChipId ? 'ยืนยันหมอบใบนี้ ▶' : 'เลือกเหรียญก่อน';
+          btnConfirm.disabled = !App.selectedHandChipId || v.abilityResolvingBusy;
+        }
+      } else {
+        btnConfirm.style.display = 'none';
+      }
+
+      const handBox = document.getElementById('my-hand-scroll');
+      if (myHand.length === 0) {
+        handBox.innerHTML = `<div style="color:var(--ink-sub);font-size:13px;display:flex;align-items:center;padding:0 10px;">👆 แตะที่การ์ดเขตตลาดมืดด้านบนเพื่อล้วงเหรียญลับเข้ามือให้ครบ 4 เหรียญเลย!</div>`;
+      } else {
+        handBox.innerHTML = myHand.map(chip => {
+          const m = CHIP_TYPES[chip.typeId];
+          const isSel = App.selectedHandChipId === chip.uid;
+          const cls = [
+            isSel ? 'selected-chip' : '',
+            chip.typeId === 'HEART_SUNDIAL' ? 'relic-sundial' : '',
+            chip.typeId === 'VOID_SHARD' ? 'relic-cursed' : ''
+          ].filter(Boolean).join(' ');
+
+          return `<div class="chip-token ${cls}" data-chip-uid="${chip.uid}">
+            <div>
+              <div class="chip-top-line">
+                <div class="chip-icon-wrap">${renderChipIconSVG(chip.typeId, 22)}</div>
+                <div class="chip-title">${m.name}</div>
+              </div>
+              <div class="chip-tag-row">
+                <span class="chip-tag">${m.categoryLabel}</span>
+              </div>
+            </div>
+            <div class="chip-desc">${m.desc}</div>
+          </div>`;
+        }).join('');
+
+        handBox.querySelectorAll('.chip-token').forEach(tok => {
+          tok.addEventListener('click', () => {
+            const uid = tok.dataset.chipUid;
+            const cObj = myHand.find(x => x.uid === uid);
+            if (!cObj) return;
+            const m = CHIP_TYPES[cObj.typeId];
+            if (v.phase === 'PLAY' && !me.playedChip && m.playable && !v.abilityResolvingBusy) {
+              // Smooth UX: Tapping an already-selected chip confirms & plays it immediately!
+              if (App.selectedHandChipId === uid) {
+                App.selectedHandChipId = null;
+                dispatchPlayerAction({ type: 'SELECT_PLAY_CHIP', chipUid: uid });
+              } else {
+                App.selectedHandChipId = uid;
+                SoundEngine.playSelect();
+                renderFromViewState();
+              }
+            } else {
+              openLocalInspectModal(`🪙 ข้อมูลเหรียญ: ${m.name}`, `
+                <div class="glossary-item">
+                  <div class="chip-icon-wrap" style="width:42px;height:42px;">${renderChipIconSVG(cObj.typeId, 30)}</div>
+                  <div>
+                    <strong style="color:var(--gold-hi);font-size:16px;">${m.name}</strong>
+                    <div style="font-size:12px;color:var(--teal);margin-bottom:4px;">${m.categoryLabel}</div>
+                    <div style="font-size:13.5px;">${m.desc}</div>
+                  </div>
+                </div>
+              `);
+            }
+          });
+        });
+      }
+
+      // 5. Prompt Modal
+      const promptModal = document.getElementById('modal-prompt');
+      if (v.pendingPrompt) {
+        document.getElementById('prompt-title').textContent = v.pendingPrompt.title;
+        document.getElementById('prompt-subtitle').textContent = v.pendingPrompt.subtitle || '';
+        const choicesEl = document.getElementById('prompt-choices');
+        choicesEl.innerHTML = v.pendingPrompt.options.map(opt => `
+          <button type="button" class="choice-btn" data-opt-val="${escapeHtml(opt.value)}">
+            <strong>${escapeHtml(opt.label)}</strong>
+            <span>${escapeHtml(opt.sub || '')}</span>
+          </button>
+        `).join('');
+        choicesEl.querySelectorAll('.choice-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            dispatchPlayerAction({
+              type: 'PROMPT_RESPONSE',
+              promptId: v.pendingPrompt.promptId,
+              value: btn.dataset.optVal
+            });
+          });
+        });
+        promptModal.classList.add('open');
+      } else {
+        promptModal.classList.remove('open');
+      }
+
+      // 6. Secret Whisper Modal
+      if (v.myWhispers && v.myWhispers.length > 0 && !v.pendingPrompt) {
+        const w = v.myWhispers[0];
+        const secModal = document.getElementById('modal-secret');
+        document.getElementById('secret-title').textContent = w.title;
+        document.getElementById('secret-body').innerHTML = w.html;
+        secModal.dataset.whisperId = w.id;
+        secModal.classList.add('open');
+      }
+
+      // 7. Endgame Modal
+      const endModal = document.getElementById('modal-endgame');
+      if (v.phase === 'GAME_OVER' && v.endgameResult) {
+        const res = v.endgameResult;
+        document.getElementById('endgame-headline-box').innerHTML = `
+          <h2 style="margin:0 0 6px;color:var(--gold-hi);font-size:21px;">${escapeHtml(res.headline)}</h2>
+          <p style="margin:0;font-size:13.5px;color:var(--ink);">${escapeHtml(res.detail)}</p>
+        `;
+        document.getElementById('endgame-stats-line').textContent =
+          `📊 สถิติแมตช์นี้: เล่น ${res.roundsPlayed} รอบ • ฉกชิง ${v.stats.steals} ครั้ง • สลับเหรียญ ${v.stats.swaps} ครั้ง • ท่าไม้ตาย ${v.stats.abilitiesUsed} ครั้ง • ระฆังศิลาดัง ${v.stats.oracleAlerts} ครั้ง`;
+
+        document.getElementById('endgame-hands-list').innerHTML = v.players.map(p => {
+          const isWin = res.winnerIds.includes(p.id);
+          const isCurse = res.cursedLoserId === p.id;
+          const rowCls = isWin ? 'winner' : (isCurse ? 'cursed-loser' : '');
+          const chipsBadges = (p.myHand || []).map(c => {
+            const m = CHIP_TYPES[c.typeId];
+            return `<span class="pill-badge" style="border-color:${m.color};color:#fff;">${m.name}</span>`;
+          }).join(' ') || '<span style="color:var(--ink-sub);font-size:12px;">มือว่างเปล่า</span>';
+
+          return `<div class="endgame-player-row ${rowCls}">
+            <div style="display:flex;align-items:center;gap:9px;">
+              <div style="width:38px;height:38px;border-radius:10px;overflow:hidden;border:1.5px solid var(--gold);flex-shrink:0;">
+                ${renderCharacterAvatarSVG(p.charId)}
+              </div>
+              <div>
+                <strong style="color:var(--gold-hi);font-size:14px;">
+                  ${isWin ? '🏆 ผู้ชนะ: ' : (isCurse ? '💀 ต้องคำสาป: ' : '')}${escapeHtml(p.name)}
+                </strong>
+                <div style="font-size:11.5px;color:var(--ink-sub);">${(CHARACTERS.find(c => c.id === p.charId) || CHARACTERS[0]).name}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">${chipsBadges}</div>
+          </div>`;
+        }).join('');
+
+        document.getElementById('btn-endgame-rematch').style.display =
+          (App.mode === 'ONLINE_CLIENT') ? 'none' : 'inline-flex';
+        endModal.classList.add('open');
+      } else {
+        endModal.classList.remove('open');
+      }
+    }
+
+    function openLocalInspectModal(title, html) {
+      const secModal = document.getElementById('modal-secret');
+      document.getElementById('secret-title').textContent = title;
+      document.getElementById('secret-body').innerHTML = html;
+      secModal.dataset.whisperId = 'LOCAL_ONLY';
+      secModal.classList.add('open');
+    }
+
+    function populateThaiRulesModal() {
+      const chipsHtml = Object.values(CHIP_TYPES).map(m => `
+        <div class="glossary-item">
+          <div class="chip-icon-wrap" style="width:34px;height:34px;">${renderChipIconSVG(m.typeId, 24)}</div>
+          <div style="flex:1;">
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <strong style="color:var(--gold-hi);">${m.name} (${m.count} เหรียญ)</strong>
+              <span style="font-size:11px;color:var(--teal);font-weight:700;">${m.categoryLabel}</span>
+            </div>
+            <div style="font-size:12px;color:var(--ink-sub);">${m.desc}</div>
+          </div>
+        </div>
+      `).join('');
+
+      const charsHtml = CHARACTERS.map(c => `
+        <div class="glossary-item">
+          <div class="char-avatar-sm">${renderCharacterAvatarSVG(c.id)}</div>
+          <div>
+            <strong style="color:var(--gold-hi);">${c.name} — ✨ ${c.abilityName}</strong>
+            <div style="font-size:12px;color:var(--ink-sub);">${c.abilityDesc}</div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('rules-modal-content').innerHTML = `
+        <div style="background:rgba(255,202,87,0.14);border:1.5px solid var(--border-gold);padding:12px;border-radius:12px;">
+          <strong style="color:var(--gold-hi);font-size:15px;">🎯 วิธีชนะแบบเข้าใจใน 10 วินาที!</strong>
+          <p style="margin:4px 0 0;">ตามหาเหรียญ <strong>“หัวใจสุริยัน”</strong> แล้วถือไว้ในมือคุณตอนจบเกม โดยห้ามถือ <strong>“เศษเสี้ยวอเวจี”</strong> เด็ดขาด! หากจบเกมแล้วยังไม่มีใครหาหัวใจสุริยันเจอ <strong>แพ้ยกโต๊ะทุกคน!</strong></p>
+        </div>
+
+        <h4 style="margin:6px 0 2px;color:var(--gold-hi);">🔄 ลำดับการเล่นแต่ละรอบ</h4>
+        <ol style="margin:0;padding-left:20px;">
+          <li><strong>1. จั่วเหรียญลับ:</strong> แตะเขตตลาดทั้ง 3 เขตเพื่อจั่วเหรียญจนมือครบ 4 ใบ</li>
+          <li><strong>2. หมอบเหรียญ & ใช้ท่าไม้ตาย:</strong> แตะเลือกเหรียญในมือ 1 ใบเพื่อหมอบพร้อมกัน (แตะซ้ำใบเดิมเพื่อยืนยันไวได้ทันที! ส่วนเหรียญตระกูล <em>ศิลา</em> ทั้ง 3 ชนิดห้ามเล่นและห้ามทิ้ง)</li>
+          <li><strong>3. หงาย & สำแดงฤทธิ์:</strong> เหรียญสาย <em>เมื่อหงาย</em> (จอมโจรสลับเงา / เกราะเหล็ก) จะทำงานตัดหน้าก่อน จากนั้นเหรียญทั่วไปทำงานเรียงตามเข็มนาฬิกาเริ่มจาก <strong>👑 เจ้าตลาด</strong></li>
+        </ol>
+
+        <h4 style="margin:8px 0 2px;color:var(--gold-hi);">🏁 สัญญาณรอบสุดท้าย & ผลแพ้ชนะทั้ง 4 แบบ</h4>
+        <ul style="margin:0;padding-left:20px;">
+          <li>ทันทีที่ตลาดว่างเปล่า <strong>1 เขต</strong> (2–5 คน) หรือ <strong>2 เขต</strong> (6–8 คน) รอบนั้นคือ <strong>รอบตัดสินสุดท้ายทันที!</strong></li>
+          <li><strong>ผู้ชนะสูงสุด:</strong> ผู้ถือ <em>หัวใจสุริยัน</em> เพียงอย่างเดียวตอนจบเกม</li>
+          <li><strong>ชัยชนะเปื้อนเงา:</strong> หากคนเดียวถือทั้ง <em>หัวใจสุริยัน</em> + <em>เศษเสี้ยวอเวจี</em> เขาแพ้ทันที และคนอื่นทุกคนชนะร่วมกัน!</li>
+          <li><strong>ตลาดล่มสลาย:</strong> ไม่มีใครถือ <em>หัวใจสุริยัน</em> ตอนจบเกม = แพ้ยกโต๊ะ!</li>
+        </ul>
+
+        <div style="font-size:11.5px;color:var(--ink-sub);background:rgba(0,0,0,0.3);padding:9px 11px;border-radius:10px;">
+          <strong>หมายเหตุความโปร่งใสของกติกา:</strong> โครงสร้างรอบ เหรียญ 62 ใบ สุสานหงายหน้า กฎศิลาห้ามทิ้ง และเงื่อนไขจบเกมอ้างอิงตามกติกาที่ยืนยันแล้ว โดยใช้กติกาออกแบบดัดแปลงสำหรับการซ่อนศิลาและถ่วงน้ำหนักเอกลักษณ์ลงใน 3 เขตตลาดตั้งแต่เริ่มเกม
+        </div>
+
+        <h4 style="margin:8px 0 4px;color:var(--gold-hi);">🪙 ทำเนียบเหรียญกลไกทั้ง 62 เหรียญ (13 ชนิด)</h4>
+        <div style="display:flex;flex-direction:column;gap:6px;">${chipsHtml}</div>
+
+        <h4 style="margin:8px 0 4px;color:var(--gold-hi);">🎭 แก๊งมาสคอตจอมลวงตาทั้ง 8 ตัวละคร</h4>
+        <div style="display:flex;flex-direction:column;gap:6px;">${charsHtml}</div>
+      `;
+    }
+
+    /* =========================================================================
+       12. EVENT BINDINGS & BOOTSTRAP
+       ========================================================================= */
+    function decorateMenuMascots() {
+      const parade = document.getElementById('hero-mascot-parade');
+      if (parade) {
+        parade.innerHTML = ['PIPPA', 'VESPER', 'SYLVIA'].map(id =>
+          `<div class="mascot-hero-Orb">${renderCharacterAvatarSVG(id)}</div>`
+        ).join('');
+      }
+      const soloBadge = document.getElementById('mode-mascot-solo');
+      if (soloBadge) soloBadge.innerHTML = renderCharacterAvatarSVG('GROWL');
+      const onlineBadge = document.getElementById('mode-mascot-online');
+      if (onlineBadge) onlineBadge.innerHTML = renderCharacterAvatarSVG('AURORA');
+    }
+
+    function startSoloMatch() {
+      abortCurrentMatchLoops();
+      const humanName = document.getElementById('solo-player-name').value.trim() || 'นักล่าสุริยัน';
+      const totalPlayers = Math.min(8, Math.max(2, Number(document.getElementById('solo-player-count').value) || 4));
+      const diff = document.getElementById('solo-bot-diff').value || 'clever';
+
+      App.mode = 'SOLO';
+      App.myPlayerId = 'p0';
+      App.botDifficulty = diff;
+      App.roomCode = '';
+      App.selectedHandChipId = null;
+
+      const availChars = shuffleArray(CHARACTERS.filter(c => c.id !== App.selectedCharId));
+      const botNames = shuffleArray(BOT_NAMES_TH);
+      const seats = [{ playerId: 'p0', name: humanName, charId: App.selectedCharId, isBot: false, connected: true }];
+
+      for (let i = 1; i < totalPlayers; i++) {
+        seats.push({
+          playerId: 'bot_' + i,
+          name: botNames[(i - 1) % botNames.length],
+          charId: availChars[(i - 1) % availChars.length].id,
+          isBot: true,
+          connected: true
+        });
+      }
+
+      App.hostState = createInitialHostState(seats, diff, App.matchSeq);
+      showScreen('game');
+      broadcastAndRender();
+      scheduleBotActionsIfNeeded();
+    }
+
+    function startOnlineMatchAsHost() {
+      if (App.mode !== 'ONLINE_HOST' || App.lobbySeats.length < 2) return;
+      abortCurrentMatchLoops();
+      App.selectedHandChipId = null;
+      App.hostState = createInitialHostState(App.lobbySeats, 'clever', App.matchSeq);
+      showScreen('game');
+      broadcastAndRender();
+      scheduleBotActionsIfNeeded();
+    }
+
+    function wireUIEvents() {
+      document.getElementById('btn-choose-solo').addEventListener('click', () => {
+        SoundEngine.playSelect();
+        renderCharacterSelectorGrid('solo-char-grid');
+        showScreen('solo');
+      });
+
+      document.getElementById('btn-choose-online').addEventListener('click', () => {
+        SoundEngine.playSelect();
+        showScreen('online');
+      });
+
+      document.querySelectorAll('[data-nav="menu"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          cleanupPeerConnections();
+          App.hostState = null;
+          App.viewState = null;
+          showScreen('menu');
+        });
+      });
+
+      document.getElementById('btn-home').addEventListener('click', () => {
+        cleanupPeerConnections();
+        App.hostState = null;
+        App.viewState = null;
+        document.getElementById('modal-endgame').classList.remove('open');
+        document.getElementById('modal-prompt').classList.remove('open');
+        document.getElementById('modal-secret').classList.remove('open');
+        showScreen('menu');
+      });
+
+      document.getElementById('btn-bgm').addEventListener('click', e => {
+        e.currentTarget.classList.toggle('active-toggle', SoundEngine.toggleBGM());
+      });
+      document.getElementById('btn-sfx').addEventListener('click', e => {
+        e.currentTarget.classList.toggle('active-toggle', SoundEngine.toggleSFX());
+      });
+
+      document.getElementById('btn-rules').addEventListener('click', () => {
+        SoundEngine.playSelect();
+        document.getElementById('modal-rules').classList.add('open');
+      });
+      document.getElementById('btn-close-rules').addEventListener('click', () => {
+        document.getElementById('modal-rules').classList.remove('open');
+      });
+
+      function openTrashAndLogModal() {
+        const v = App.viewState;
+        if (!v) return;
+        const grouped = {};
+        v.trash.forEach(c => { grouped[c.typeId] = (grouped[c.typeId] || 0) + 1; });
+        const trashHtml = Object.keys(grouped).length === 0
+          ? '<p style="color:var(--ink-sub);margin:0;">ยังไม่มีเหรียญถูกทิ้งลงสุสาน</p>'
+          : Object.entries(grouped).map(([tId, cnt]) => {
+              const m = CHIP_TYPES[tId];
+              return `<div class="glossary-item">${renderChipIconSVG(tId, 24)}<div><strong style="color:var(--gold-hi)">${m.name} × ${cnt}</strong><div style="font-size:11px;color:var(--ink-sub)">จากทั้งหมด ${m.count} เหรียญในเกม</div></div></div>`;
+            }).join('');
+
+        const logsHtml = v.logs.map(l => `<div style="padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.08);font-size:12.5px;">${escapeHtml(l)}</div>`).join('');
+        document.getElementById('trash-log-content').innerHTML = `
+          <h4 style="margin:0;color:var(--gold-hi);">🗑️ เหรียญที่หงายอยู่ในสุสาน (${v.trash.length} เหรียญ)</h4>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;">${trashHtml}</div>
+          <h4 style="margin:10px 0 2px;color:var(--gold-hi);">📜 บันทึกเหตุการณ์</h4>
+          <div>${logsHtml}</div>
+        `;
+        document.getElementById('modal-trash-log').classList.add('open');
+      }
+
+      document.getElementById('btn-trash-view').addEventListener('click', openTrashAndLogModal);
+      document.getElementById('btn-open-log').addEventListener('click', openTrashAndLogModal);
+      document.getElementById('btn-close-trash-log').addEventListener('click', () => {
+        document.getElementById('modal-trash-log').classList.remove('open');
+      });
+
+      document.getElementById('btn-close-secret').addEventListener('click', () => {
+        const secModal = document.getElementById('modal-secret');
+        const wid = secModal.dataset.whisperId;
+        secModal.classList.remove('open');
+        if (wid && wid !== 'LOCAL_ONLY') {
+          dispatchPlayerAction({ type: 'ACK_WHISPER', whisperId: wid });
+        }
+      });
+
+      document.getElementById('btn-start-solo').addEventListener('click', startSoloMatch);
+      document.getElementById('btn-host-room').addEventListener('click', hostOnlineRoom);
+      document.getElementById('btn-join-room').addEventListener('click', joinOnlineRoom);
+
+      document.getElementById('btn-copy-invite').addEventListener('click', () => {
+        const inp = document.getElementById('invite-link-input');
+        inp.select();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(inp.value)
+            .then(() => setNetDiag('คัดลอกลิงก์เชิญเรียบร้อย! ส่งให้เพื่อนเปิดเข้าห้องได้เลย'))
+            .catch(() => setNetDiag('คลุมดำลิงก์แล้ว กดคัดลอกส่งให้เพื่อนได้เลย'));
+        } else {
+          setNetDiag('คลุมดำลิงก์แล้ว กดคัดลอกส่งให้เพื่อนได้เลย');
+        }
+      });
+
+      document.getElementById('btn-add-lobby-bot').addEventListener('click', () => {
+        if (App.mode !== 'ONLINE_HOST' || App.lobbySeats.length >= 8) return;
+        const usedChars = App.lobbySeats.map(s => s.charId);
+        const freeChar = CHARACTERS.find(c => !usedChars.includes(c.id)) || CHARACTERS[App.lobbySeats.length % CHARACTERS.length];
+        const bIdx = App.lobbySeats.filter(s => s.isBot).length;
+        App.lobbySeats.push({
+          playerId: 'bot_online_' + Date.now().toString(36).slice(-3),
+          name: BOT_NAMES_TH[bIdx % BOT_NAMES_TH.length],
+          charId: freeChar.id,
+          isBot: true,
+          connected: true
+        });
+        SoundEngine.playSelect();
+        broadcastLobbySeats();
+      });
+
+      document.getElementById('btn-start-online-game').addEventListener('click', startOnlineMatchAsHost);
+
+      document.getElementById('btn-confirm-play').addEventListener('click', () => {
+        const v = App.viewState;
+        if (!v || v.phase !== 'PLAY') return;
+        const me = v.players.find(p => p.id === App.myPlayerId);
+        if (!me || me.playedChip) return;
+        const playable = (me.myHand || []).filter(c => CHIP_TYPES[c.typeId].playable);
+        if (playable.length > 0 && !App.selectedHandChipId) return;
+        const chosen = App.selectedHandChipId;
+        App.selectedHandChipId = null;
+        dispatchPlayerAction({ type: 'SELECT_PLAY_CHIP', chipUid: chosen });
+      });
+
+      document.getElementById('btn-use-ability').addEventListener('click', () => {
+        dispatchPlayerAction({ type: 'ACTIVATE_ABILITY' });
+      });
+
+      document.getElementById('btn-endgame-menu').addEventListener('click', () => {
+        document.getElementById('modal-endgame').classList.remove('open');
+        cleanupPeerConnections();
+        App.hostState = null;
+        App.viewState = null;
+        showScreen('menu');
+      });
+
+      document.getElementById('btn-endgame-rematch').addEventListener('click', () => {
+        document.getElementById('modal-endgame').classList.remove('open');
+        if (App.mode === 'SOLO') startSoloMatch();
+        else if (App.mode === 'ONLINE_HOST') startOnlineMatchAsHost();
+      });
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const roomParam = (params.get('room') || '').trim().toUpperCase();
+        if (roomParam.length === 5) {
+          document.getElementById('online-join-code').value = roomParam;
+          showScreen('online');
+          setNetDiag(`ตรวจพบรหัสห้องเชิญ ${roomParam} อัตโนมัติ! ตั้งชื่อแล้วกด "เข้าร่วมห้อง" ได้เลย`);
+        }
+      } catch (_) {}
+    }
+
+    decorateMenuMascots();
+    populateThaiRulesModal();
+    renderCharacterSelectorGrid('solo-char-grid');
+    wireUIEvents();
+  </script>
+</body>
+</html>
